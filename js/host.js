@@ -355,6 +355,12 @@
     const v = VIEWS[R.stops[pos].name], pic = v ? A.PICS[v] : null, k = pic ? Math.min(176 / pic[0], 210 / pic[1]) : 0;
     return frame(hill + (pic ? at2(376 - pic[0] * k, 292 - pic[1] * k, k, A.pic(v)) : '') + beast(id, pic ? 14 : 86, 92, pic ? 200 : 216), '#d9e8ef');
   }
+  // The picture of the story at a special stop, with this player in it. In the background: animals nobody plays.
+  function storyPic(id, pos) {
+    const city = R.stops[pos].name, p = P(id); if (!p || !Stories.has(city)) return scene(id, pos);
+    const free = A.names.filter(n => !S.players.some(q => q.animal === n)), other = A.names.filter(n => n !== p.animal);
+    return '<svg viewBox="0 0 394 330" role="img" aria-label="' + esc(p.name) + ' in ' + esc(city) + '"><defs><clipPath id="round"><rect width="394" height="330" rx="14"/></clipPath></defs><g clip-path="url(#round)">' + Stories.draw(city, p.animal, free.length > 4 ? free : other) + '</g></svg>';
+  }
   const says = (id, n, bg) => frame(beast(id, 10, 70, 186) + '<path d="M196 163l22-17v34z" fill="' + (bg || INK) + '"/>' + at2(212, 77, 1.72, A.dieShapes(n, bg || INK, '#ffffff')), '#ffffff');
   const truth = (said, real) => frame(at2(36, 62, 1.36, A.dieShapes(said, INK, '#ffffff')) + '<path d="M28 210L180 54" stroke="' + RED + '" stroke-width="12" stroke-linecap="round"/>' + at2(222, 62, 1.36, A.dieShapes(real, RED, '#ffffff')) +
     '<text x="104" y="250" text-anchor="middle" font-size="26" font-weight="600" fill="' + MUTE + '">said</text><text x="290" y="250" text-anchor="middle" font-size="26" font-weight="700" fill="' + RED + '">really</text>', '#ffffff');
@@ -401,7 +407,7 @@
         : pos >= R.LAST ? 'No lying from here. ' + goal(pos)
         : 'A secret roll. Then ' + nm(t) + ' may say any number.';
       const again = S.rolls > (S.phase === 'roll' ? 0 : 1);          // a 6, or honest and called: one more roll
-      return { title: again ? 'First Class!' : their(t) + ' turn', tone: again ? 'gold' : '', pic: scene(t, pos), name: d.stuck ? 'Stuck in ' + R.stops[pos].name : again ? nm(t) + ' rolls again' : place(pos), text: tip,
+      return { title: again ? 'First Class!' : their(t) + ' turn', tone: again ? 'gold' : '', pic: d.stuck ? storyPic(t, pos) : scene(t, pos), name: d.stuck ? 'Stuck in ' + R.stops[pos].name : again ? nm(t) + ' rolls again' : place(pos), text: tip,
         clock: 1, foot: wait(S.phase === 'roll' ? 'Rolling…' : !pos ? 'At the visa desk…' : 'Thinking…') };
     }
     if (S.phase === 'vote') {
@@ -482,10 +488,10 @@
       case 'stamped': return { title: 'Real visa', tone: 'gold', pic: scene(id, pos), name: who + ' is safe', text: 'Delhi stamps the visa. It is real forever now.' };
       case 'moved': return { title: who + ' moves', pic: scene(id, e.to), name: place(e.to), text: '' };
       case 'arriving': return { title: 'Arriving in Makkah', tone: 'gold', pic: scene(id, e.at), name: 'No lying from here', text: 'Only real rolls now. ' + goal(e.at) };
-      case 'jump': return { title: e.to > e.from ? 'Lucky!' : 'Oh no!', tone: e.to > e.from ? 'good' : 'bad', pic: scene(id, e.from), name: R.stops[e.from].name, text: story(e.from, id), foot: '<div class="row ' + (e.to > e.from ? 'good' : 'bad') + '">' + A.icon(e.to > e.from ? 'ladder' : 'down', 50) + '<span class="big">to ' + place(e.to) + '</span></div>' };
-      case 'trap': return { title: 'Stuck!', tone: 'bad', pic: scene(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: needs(e.at) };
-      case 'rest': return { title: 'A short stop', tone: 'bad', pic: scene(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: line2('Misses 1 turn') };
-      case 'stuck': return { title: 'Still stuck', tone: 'bad', pic: scene(id, pos), name: R.stops[pos].name, text: pos === R.SAHARA && e.six ? 'One 6 is done. One more 6 to go.' : 'That was not the right number.', foot: needs(pos) };
+      case 'jump': return { title: e.to > e.from ? 'Lucky!' : 'Oh no!', tone: e.to > e.from ? 'good' : 'bad', pic: storyPic(id, e.from), name: R.stops[e.from].name, text: story(e.from, id), foot: '<div class="row ' + (e.to > e.from ? 'good' : 'bad') + '">' + A.icon(e.to > e.from ? 'ladder' : 'down', 50) + '<span class="big">to ' + place(e.to) + '</span></div>' };
+      case 'trap': return { title: 'Stuck!', tone: 'bad', pic: storyPic(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: needs(e.at) };
+      case 'rest': return { title: 'A short stop', tone: 'bad', pic: storyPic(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: line2('Misses 1 turn') };
+      case 'stuck': return { title: 'Still stuck', tone: 'bad', pic: storyPic(id, pos), name: R.stops[pos].name, text: pos === R.SAHARA && e.six ? 'One 6 is done. One more 6 to go.' : 'That was not the right number.', foot: needs(pos) };
       case 'tooFar': return { title: 'Too far!', pic: scene(id, pos), name: place(pos), text: goal(pos) };
       case 'jailed': return { title: e.at ? 'Jail!' : 'Dhaka Central Jail', tone: 'bad', pic: cell(id), name: who + ' misses ' + count(e.turns), text: !e.at ? 'Then back to the visa line.' : e.turns === Rules.MISS.stuckJail ? 'A lie while stuck costs more. After jail, still stuck in ' + R.stops[e.at].name + '.' : 'This jail is in ' + R.stops[e.at].name + '.' };
       case 'penalty': return { title: 'Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop'), tone: 'bad', pic: scene(id, e.to), name: place(e.to), text: e.to ? 'You lose what you tried to win.' : 'All the way back. The visa is gone too.' };

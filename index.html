@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15171a">
+<title>World Tour: host screen</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="host">
+<!-- The host screen: the big shared screen. Friends join from their phones with the invitation link (play.html). -->
+<div id="stage">
+  <div id="map">
+    <div id="land"></div>
+    <div id="over"><svg id="draw" viewBox="0 0 1920 940" role="img" aria-label="The road on the map"></svg><div id="beasts"></div></div>
+    <section id="card" class="card" aria-live="polite"></section>
+    <aside id="mini" class="panel"></aside>
+    <aside id="side" class="panel"></aside>
+    <div id="toast" hidden></div>
+  </div>
+  <div id="strip"></div>
+  <section id="lobby" hidden></section>
+  <section id="cover" hidden></section>
+  <button id="menuBtn" data-do="menu" aria-label="Menu">≡</button>
+  <section id="menu" hidden></section>
+</div>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/route.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/art.js"></script>
+<script src="js/map.js"></script>
+<script src="js/net.js"></script>
+<script src="js/host.js"></script>
+</body>
+</html>

@@ -162,6 +162,11 @@
     const cross = b => road.filter(s => s[0] > b[0] - 4 && s[0] < b[2] + 4 && s[1] > b[1] - 3 && s[1] < b[3] + 3).length;
     const far = (b, s) => Math.hypot(Math.max(b[0] - s.X, 0, s.X - b[2]), Math.max(b[1] - s.Y, 0, s.Y - b[3]));
 
+    // keep the road free where "Kadina Phase" is written
+    if (at[5] && at[6] && at[5].near && at[6].near) {
+      const [l, r] = at[5].X < at[6].X ? [at[5], at[6]] : [at[6], at[5]], d = Math.hypot(r.X - l.X, r.Y - l.Y) || 1, ux = (r.X - l.X) / d, uy = (r.Y - l.Y) / d;
+      for (let i = -58; i <= 58; i += 14.5) { const x = (l.X + r.X) / 2 + ux * i + uy * 18, y = (l.Y + r.Y) / 2 + uy * i - ux * 18; box.push([x - 11, y - 11, x + 11, y + 11]); }
+    }
     // names and signs, the stops with a sign first
     let names = '';
     N.map(s => [s, sign(s.no)]).sort((p, s) => (s[1] ? 1 : 0) - (p[1] ? 1 : 0)).forEach(([s, tag]) => {

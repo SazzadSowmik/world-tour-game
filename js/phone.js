@@ -15,7 +15,7 @@
 
   let net, line = 'connecting', msg = null, calm = null, why = '', seen = 0;
   let name = store.get('name') || '', animal = store.get('animal') || '', pick = 0, pickFor = '';
-  let lastHtml = '', lastKind = '', barEnd = 0, barKey = '';
+  let lastHtml = '', lastKind = '', barEnd = 0, barKey = '', slow = false;
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const place = n => (n ? n + ' ' + R.stops[n].name : 'Visa line');
@@ -42,8 +42,8 @@
   // Returns { kind, html, timed }. kind names the screen, timed shows the time bar.
   function screen() {
     if (!CODE) return { kind: 'nocode', html: ticket(mid(h('No game here'), note('Ask your host for the invitation link.')), '') };
-    if (!msg) return { kind: 'wait', html: ticket(mid(h(line === 'nogame' ? 'Cannot find the game' : 'Connecting'),
-      note(line === 'nogame' ? 'Is the host screen open? Trying again.' : 'Game ' + esc(CODE))), '') };
+    if (!msg) return { kind: 'wait', html: ticket(mid(h(line === 'nogame' ? 'Cannot find the game' : slow ? 'Still connecting' : 'Connecting'),
+      note(line === 'nogame' ? 'Is the host screen open? Trying again.' : slow ? 'Use the same Wi-Fi as the laptop. If you have a VPN, turn it off.' : 'Game ' + esc(CODE))), '') };
     const v = msg.v, me = v.players.find(p => p.id === v.me);
     if (!me) return joinScreen(v);
     const P = id => v.players.find(p => p.id === id), turn = P(v.turn), mine = v.turn === me.id;
@@ -223,6 +223,7 @@
     }, LOCAL);
     send({ t: 'hello' });
     setInterval(() => send({ t: 'hello' }), 2500);            // "I am still here"
+    setTimeout(() => { slow = true; if (!msg) render(); }, 10000);
   }
   window.Phone = { key };
 })();

@@ -9,7 +9,7 @@
   'use strict';
 
   // Seconds a player gets for each thing
-  const SECS = { pack: 20, roll: 20, choose: 10, vote: 10, reward: 10, playOn: 10, pauseAsk: 10 };
+  const SECS = { pack: 20, roll: 20, choose: 120, vote: 120, reward: 120, playOn: 120, pauseAsk: 10 };
   // Seconds the host screen needs to show each thing that happens
   const SHOW = { packed: 0, tie: 2, order: 4, rolled: 1.5, stay: 1.5, claim: 1, said: 1, voted: 3.5, visa: 2, stamped: 2,
     moved: 2, jump: 5, trap: 5, rest: 4, stuck: 2.5, tooFar: 2.5, jailed: 4, penalty: 3, cancel: 4, wrong: 2,
@@ -354,6 +354,11 @@
         if (v.voters.every(i => v.votes[i] !== undefined)) (G.phase === 'vote' ? countVotes : countPlayOn)(now);
       } else if (G.phase === 'reward' && a.a === 'go') pick(p.id, a.to | 0, now);
     }
+    // The host can end the waiting now. It is the same as when the time is over.
+    function skip(now) {
+      if (G.paused || !['packing', 'roll', 'choose', 'vote', 'reward', 'playOn'].includes(G.phase)) return false;
+      G.deadline = now; tick(now); return true;
+    }
     // Call this often. It moves the game on when the time for something is over.
     function tick(now) {
       if (G.paused) { if (now - G.paused.at >= PAUSE_LIMIT) resume(now); return; }
@@ -392,7 +397,7 @@
       return v;
     }
 
-    return { G, join, leave, start, act, tick, view, pause, resume, targets: id => targets(P(String(id))),
+    return { G, join, leave, start, act, tick, skip, view, pause, resume, targets: id => targets(P(String(id))),
       gain: (id, n) => gain(P(String(id)), n), zone: id => zone(P(String(id))), save: () => JSON.stringify(G) };
   }
 

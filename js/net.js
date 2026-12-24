@@ -3,8 +3,8 @@
      service, and then they talk directly. Names and game moves never pass through a server of ours.
    - The test way (add ?local=1 to the address): tabs of one browser talk to each other. No internet needed.
    Both ways look the same from outside:
-     Net.host(code, on)  ->  { send(id, msg), close() }     on: { message(id, msg), state(text) }
-     Net.join(code, on)  ->  { send(msg), close() }         on: { message(msg), state(text) }
+     Net.host(code, on, local, helper)  ->  { send(id, msg), close() }     on: { message(id, msg), state(text) }
+     Net.join(code, on, local)          ->  { send(msg), close() }         on: { message(msg), state(text) }
    state is one of: 'connecting', 'open', 'lost', 'nogame', 'taken' */
 (function (root) {
   'use strict';
@@ -13,7 +13,18 @@
   const code = (n = 5) => Array.from({ length: n }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 
   /* ---------- the normal way: PeerJS ---------- */
-  function hostPeer(game, on) {
+  // Some networks (often mobile data) do not let two devices talk directly. Then a helper server in the
+  // middle passes the messages on; they stay locked, so the helper cannot read them. It is enough when one
+  // side knows the helper, so only the host screen has the login. The login is private and is never in these files.
+  const RELAY = 'standard.relay.metered.ca', STUN = ['stun:stun.l.google.com:19302', 'stun:stun.relay.metered.ca:80'];
+  function options(helper) {
+    const iceServers = [{ urls: STUN }];
+    if (helper) iceServers.push({ username: helper.username, credential: helper.credential,
+      urls: ['turn:' + RELAY + ':80', 'turn:' + RELAY + ':80?transport=tcp', 'turn:' + RELAY + ':443', 'turns:' + RELAY + ':443?transport=tcp'] });
+    return { debug: 1, config: { iceServers } };
+  }
+
+  function hostPeer(game, on, helper) {
     const conns = new Map();
     let peer, closed = false, timer, mend;
     const again = ms => { clearTimeout(timer); if (!closed) timer = setTimeout(open, ms); };
@@ -26,7 +37,7 @@
     function open() {
       if (peer) peer.destroy();
       on.state('connecting');
-      const p = peer = new root.Peer(NAME + game, { debug: 1 });
+      const p = peer = new root.Peer(NAME + game, options(helper));
       p.on('open', () => on.state('open'));
       p.on('connection', c => {
         c.on('open', () => conns.set(c.peer, c));
@@ -50,20 +61,21 @@
   }
 
   function joinPeer(game, on) {
-    let peer, conn, closed = false, timer, heard = 0, tries = 0;
+    let peer, conn, closed = false, timer, heard = 0, tries = 0, missing = false;
     const again = () => { clearTimeout(timer); if (!closed) timer = setTimeout(open, Math.min(4000, 800 + 700 * tries++)); };
     function open() {
       if (peer) peer.destroy();
-      conn = null; on.state(tries > 2 ? 'nogame' : 'connecting');
-      peer = new root.Peer({ debug: 1 });
+      conn = null; on.state(missing && tries > 2 ? 'nogame' : 'connecting');
+      clearTimeout(timer); timer = setTimeout(again, 20000);          // no answer at all: start over
+      peer = new root.Peer(options());
       peer.on('open', () => {
         const c = conn = peer.connect(NAME + game, { reliable: true, serialization: 'json' });
-        c.on('open', () => { tries = 0; heard = Date.now(); on.state('open'); });
+        c.on('open', () => { clearTimeout(timer); tries = 0; missing = false; heard = Date.now(); on.state('open'); });
         c.on('data', msg => { heard = Date.now(); on.message(msg); });
         c.on('close', () => { if (conn === c) { on.state('lost'); again(); } });
         c.on('error', () => { if (conn === c) again(); });
       });
-      peer.on('error', () => again());
+      peer.on('error', e => { missing = e.type === 'peer-unavailable'; again(); });     // missing: no host screen has this code
     }
     open();
     // The host screen sends something every second or two. Silence means the line is dead.
@@ -97,7 +109,7 @@
 
   root.Net = {
     code,
-    host: (game, on, local) => (local ? hostLocal : hostPeer)(game, on),
+    host: (game, on, local, helper) => (local ? hostLocal : hostPeer)(game, on, helper),
     join: (game, on, local) => (local ? joinLocal : joinPeer)(game, on),
   };
 })(typeof self !== 'undefined' ? self : this);

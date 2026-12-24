@@ -1,3 +1,5 @@
 .DS_Store
 # the very first try, not used by the game
 old-prototype/
+# private: the connection helper password
+.env

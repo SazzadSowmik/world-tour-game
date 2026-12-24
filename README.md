@@ -24,25 +24,37 @@ open it again. The game, the link and the players are still there.
 
 There is nothing to build and nothing to install. It is only files.
 
+After a change, raise the number in `?v=2` in `index.html` and `play.html`, so browsers do not mix old and new files.
+
+## Phones on any network (the connection helper)
+
+Some networks, often mobile data, do not let a phone and a laptop talk directly. Then a helper server (TURN) in the
+middle passes the messages on. It needs a login, and a public page cannot keep a secret, so the login is not in this code:
+
+1. Make a free TURN login (this game uses the servers of metered.ca).
+2. Put it in a file named `.env`: `TURN_USERNAME=...` and `TURN_CREDENTIAL=...` on two lines. Git ignores this file.
+3. Run `node tools/host-link.js` and open the link it prints, once, in the browser of the laptop that runs the game.
+
+That browser remembers the login. The phones do not need it. Do not share this private link; share the invitation link.
+Without the helper the game still works when the phones use the same Wi-Fi as the laptop.
+
 ## Try it on your own computer
 
 ```
 cd world_tour_game
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind localhost
 ```
 
 - Open `http://localhost:8000/?local=1`, press **Add a robot** a few times, then **Start the trip**. Robots play by themselves.
 - To play yourself, open the invitation link in a new tab. For a second player in the same browser, add `&p=2` to the link.
 - `?local=1` is test mode: the tabs of one browser talk to each other, with no internet.
 - `?speed=10` makes everything 10 times faster, for testing.
-- Friends on the same Wi-Fi can also join without putting the game online: open the host screen with your
-  computer's Wi-Fi address (like `http://192.168.0.12:8000/`) instead of `localhost`.
 
 ## How it works
 
 - **No server of our own.** The rules run in the host's browser (`js/rules.js`).
 - **Phones talk to the host directly** (WebRTC, through the free PeerJS service, which only helps them find each other).
-  Names and moves do not pass through any server.
+  When they cannot, the helper server passes the locked messages on. It cannot read them.
 - **Saved in the browser** (`localStorage`): the host keeps the game, a phone keeps its name and its seat.
 
 ## The files
@@ -59,6 +71,7 @@ python3 -m http.server 8000
 | `js/net.js` | the connection between phones and host |
 | `js/art.js`, `js/map.js` | the drawings and the world map (made by scripts, do not edit by hand) |
 | `css/app.css` | how everything looks |
+| `tools/host-link.js` | prints the private host link from `.env` |
 | `test/` | checks for the rules: `node test/rules.test.js`, and robot games: `node test/sim.js` |
 | `vendor/` | two small libraries by other people: PeerJS and qrcode-generator (both MIT) |
 

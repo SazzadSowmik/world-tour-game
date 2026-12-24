@@ -12,6 +12,18 @@
   const put = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
   const ROBOTS = ['Babu', 'Mou', 'Tuli', 'Rana', 'Nila', 'Joy', 'Mitu', 'Sagor', 'Poly', 'Shuvo', 'Lima', 'Kajol', 'Ripa', 'Tareq', 'Bithi', 'Emon'];
 
+  // The login of the connection helper (see net.js). It comes once in a private link, #helper=name:password, and then
+  // stays only in this browser. The part after # is never sent to any server, and we take it out of the address.
+  const HELPER = 'wt.helper';
+  function learnHelper() {
+    const m = /^#helper=([^:]+):(.+)$/.exec(location.hash); if (!m) return false;
+    try { localStorage.setItem(HELPER, JSON.stringify({ username: decodeURIComponent(m[1]), credential: decodeURIComponent(m[2]) })); } catch (e) { /* storage is off */ }
+    history.replaceState(null, '', location.pathname + location.search);
+    return true;
+  }
+  learnHelper(); addEventListener('hashchange', () => { if (learnHelper()) location.reload(); });
+  let helper = null; try { helper = JSON.parse(localStorage.getItem(HELPER)); } catch (e) { /* none */ }
+
   /* ================= 1. the game and the phones ================= */
   const SAVE = 'wt.host';
   let code, seats = {}, nextId = 0, game, bots, net, line = 'connecting';
@@ -327,7 +339,7 @@
   const PAPER = '<svg class="shape" viewBox="0 0 470 872" aria-hidden="true"><path d="' + SHAPE(470, 860, 690, 26, 20) + '" transform="translate(0 10)" fill="' + INK + '" opacity="0.16"/><path d="' + SHAPE(470, 860, 690, 26, 20) + '" fill="#ffffff"/><path d="M36 690H434" stroke="#b4babf" stroke-width="3" stroke-dasharray="10 9"/></svg>';
   const ticket = c => PAPER + '<div class="top"><h1' + (c.tone ? ' class="' + c.tone + '"' : '') + '>' + c.title + '</h1><div class="pic">' + (c.pic || '') + '</div>' +
     (c.name ? '<h2>' + c.name + '</h2>' : '') + (c.text ? '<p>' + c.text + '</p>' : '') + '</div><div class="foot">' + (c.foot || '') + '</div>';
-  const clockFoot = '<div class="clock"><b data-secs></b><div class="bar"><i data-bar></i></div></div>';
+  const clockWith = t => '<div class="clock">' + (t ? '<span>' + t + '</span>' : '') + '<div class="line"><b data-secs></b><button data-do="skip">Skip</button></div><div class="bar"><i data-bar></i></div></div>', clockFoot = clockWith('');
   const wait = t => '<div class="row">' + die(0, 94) + '<span class="big">' + t + '</span></div>';
   const line2 = t => '<div class="row"><span class="big">' + t + '</span></div>';
 
@@ -358,7 +370,7 @@
         : 'A secret roll. Then ' + nm(t) + ' may say any number.';
       const again = S.rolls > (S.phase === 'roll' ? 0 : 1);          // a 6, or honest and called: one more roll
       return { title: again ? 'First Class!' : their(t) + ' turn', tone: again ? 'gold' : '', pic: scene(t, pos), name: d.stuck ? 'Stuck in ' + R.stops[pos].name : again ? nm(t) + ' rolls again' : place(pos), text: tip,
-        foot: wait(S.phase === 'roll' ? 'Rolling…' : !pos ? 'At the visa desk…' : 'Thinking…') };
+        foot: S.phase === 'roll' ? wait('Rolling…') : clockWith(!pos ? 'At the visa desk…' : 'Thinking…') };
     }
     if (S.phase === 'vote') {
       const k = S.vote.kind;
@@ -451,7 +463,7 @@
     const G = game.G, el = document.querySelector('[data-secs]'); if (!el) return;
     const left = G.paused ? G.paused.left : Math.max(0, G.deadline - clock()), total = (Rules.SECS[G.phase === 'packing' ? 'pack' : G.phase] || 10) * 1000;
     const s = Math.ceil(left / 1000);
-    el.textContent = s + (s === 1 ? ' second' : ' seconds');
+    el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     document.querySelector('[data-bar]').style.width = Math.min(100, left / total * 100) + '%';
   }
 
@@ -542,7 +554,7 @@
   }
   const invite = () => {
     const home = /^(localhost|127\.|\[::1\])/.test(location.hostname) || location.protocol === 'file:';
-    const state = LOCAL ? 'Test mode: the link works only in this browser.' : line === 'open' ? (home ? 'This address works only on this computer. Put the game online to play with phones.' : 'Ready. Send the link to your friends.')
+    const state = LOCAL ? 'Test mode: the link works only in this browser.' : line === 'open' ? (home ? 'This address works only on this computer. Put the game online to play with phones.' : helper ? 'Ready. Send the link to your friends.' : 'Ready. Phones should use the same Wi-Fi as this laptop.')
       : line === 'taken' ? 'This game is open in another tab. Close the other tab.' : line === 'lost' ? 'No connection. Trying again…' : 'Getting the link ready…';
     return '<div class="qr">' + qr(link()) + '</div><p class="url">' + esc(link().replace(/^https?:\/\//, '')) + '</p><button class="btn" data-do="copy">Copy the invitation link</button><p class="state">' + state + '</p>';
   };
@@ -583,6 +595,7 @@
       const free = freeAnimals(), name = ROBOTS.find(r => !G.players.some(p => p.name === r));
       if (free.length && name) { game.join('p' + (++nextId), name, free[Math.floor(Math.random() * free.length)], true); changed(); }
     } else if (what === 'out') { game.leave(b.dataset.id, clock()); changed(); }
+    else if (what === 'skip') { if (S && !news && S.phase === G.phase && game.skip(clock())) changed(); }
     else if (what === 'start') { if (game.start(clock())) changed(); }
     else if (what === 'copy') {
       const done = () => { b.textContent = 'Copied!'; setTimeout(() => { b.textContent = 'Copy the invitation link'; }, 1500); };
@@ -603,7 +616,7 @@
   load(); drawLand(); fit();
   addEventListener('resize', fit);
   lastSeq = game.G.seq;                                // after a refresh: do not show old news again
-  net = Net.host(code, { state(s) { line = s; if (S && S.phase === 'lobby') drawLobby(); if (!$('menu').hidden) drawMenu(); }, message: fromPhone }, LOCAL);
+  net = Net.host(code, { state(s) { line = s; if (S && S.phase === 'lobby') drawLobby(); if (!$('menu').hidden) drawMenu(); }, message: fromPhone }, LOCAL, helper);
   sync(); save();
   setInterval(beat, Math.max(20, 200 / SPEED));
   setInterval(tellAll, 1500);                          // the phones hear from us often, so they know the line is alive

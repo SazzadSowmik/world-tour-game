@@ -216,13 +216,23 @@ const tests = {
     g.act('p2', { a: 'pauseVote', yes: true }, 2000); assert.strictEqual(g.G.paused.by, 'p1');
     g.tick(100000); assert.strictEqual(g.G.phase, 'choose');
     g.act('p2', { a: 'resume' }, 110000); assert.ok(g.G.paused);
-    g.act('p1', { a: 'resume' }, 120000); assert.strictEqual(g.G.paused, null); assert.strictEqual(g.G.deadline, 120000 + 8000);
+    g.act('p1', { a: 'resume' }, 120000); assert.strictEqual(g.G.paused, null); assert.strictEqual(g.G.deadline, 120000 + 118000);
   },
   'time is up: real number is used, no tap = believe'() {
     const g = mk(3, [4]); set(g, 0, ROAD);
     g.tick(60000); assert.strictEqual(g.G.phase, 'choose');
-    g.tick(120000); assert.strictEqual(g.G.said || g.G.t.said, 4); assert.strictEqual(g.G.phase, 'vote');
-    g.tick(180000); assert.strictEqual(P(g, 0).pos, 54);
+    g.tick(60000 + 119000); assert.strictEqual(g.G.phase, 'choose', '2 minutes to decide');
+    g.tick(180000); assert.strictEqual(g.G.t.said, 4); assert.strictEqual(g.G.phase, 'vote');
+    g.tick(180000 + 119000); assert.strictEqual(g.G.phase, 'vote', '2 minutes to vote');
+    g.tick(300000); assert.strictEqual(P(g, 0).pos, 54);
+  },
+  'skip: ends the waiting now, taps count, no tap = believe'() {
+    let g = mk(5, [2]); set(g, 0, ROAD); assert.strictEqual(g.G.players.length, 5); roll(g, 0);
+    g.act('p0', { a: 'say', n: 5 }, 0); g.act('p1', { a: 'vote', call: true }, 1000); assert.strictEqual(g.G.phase, 'vote');
+    assert.ok(g.skip(2000)); assert.notStrictEqual(g.G.phase, 'vote'); assert.strictEqual(P(g, 0).pos, 55, '1 call of 2: the lie works');
+    g = mk(5, [2]); set(g, 0, ROAD); roll(g, 0); g.act('p0', { a: 'say', n: 5 }, 0);
+    g.act('p1', { a: 'vote', call: true }, 0); g.act('p2', { a: 'vote', call: true }, 0); g.skip(2000); assert.ok(P(g, 0).pos < 50, 'enough calls: the lie is caught');
+    g = mk(3, [2]); set(g, 0, ROAD); roll(g, 0); g.pause('p1', 0); assert.strictEqual(g.skip(10), false, 'not while paused'); assert.strictEqual(g.G.phase, 'choose');
   },
   'secrets: only the roller sees the real dice'() {
     const g = mk(3, [2]); set(g, 0, ROAD); roll(g, 0);

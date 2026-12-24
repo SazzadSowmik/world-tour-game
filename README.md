@@ -24,7 +24,7 @@ open it again. The game, the link and the players are still there.
 
 There is nothing to build and nothing to install. It is only files.
 
-After a change, raise the number in `?v=6` in `index.html` and `play.html`, so browsers do not mix old and new files.
+After a change, raise the number in `?v=7` in `index.html` and `play.html`, so browsers do not mix old and new files.
 
 ## Phones on any network (the connection helper)
 
@@ -69,7 +69,9 @@ python3 -m http.server 8000 --bind localhost
 | `js/host.js` | the host screen: map, tickets, lobby |
 | `js/phone.js` | the phone screens |
 | `js/net.js` | the connection between phones and host |
-| `js/stories.js` | the pictures for the 39 stories (the words are in `route.js`) |
+| `js/stories.js` | the pictures for the 49 stories (the words are in `route.js`) |
+| `js/flags.js` | the flags next to the city names |
+| `js/sound.js` | the sounds, made with code (no sound files) |
 | `js/places.js` | the landmarks, and where they stand on the map |
 | `js/art.js`, `js/map.js` | the drawings and the world map (made by scripts, do not edit by hand) |
 | `css/app.css` | how everything looks |
@@ -77,4 +79,4 @@ python3 -m http.server 8000 --bind localhost
 | `test/` | checks for the rules: `node test/rules.test.js`, and robot games: `node test/sim.js` |
 | `vendor/` | two small libraries by other people: PeerJS and qrcode-generator (both MIT) |
 
-The world map shapes come from Natural Earth (public domain). The font is Archivo (Open Font License).
+The flags come from country-flag-icons and flag-icons (both MIT). The world map shapes come from Natural Earth (public domain). The font is Archivo (Open Font License).

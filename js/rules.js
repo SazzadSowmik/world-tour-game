@@ -15,8 +15,8 @@
   // Turns a player misses: a wrong 999 call, a caught liar, a caught liar who was already stuck
   const MISS = { wrong: 1, jail: 3, stuckJail: 5 };
   // Seconds the host screen needs to show each thing that happens
-  const SHOW = { packed: 0, tie: 2, order: 4, rolled: 1.5, stay: 1.5, claim: 1, said: 1, voted: 3.5, visa: 2, stamped: 2,
-    moved: 2, jump: 5, trap: 5, rest: 4, stuck: 2.5, tooFar: 2.5, jailed: 4, penalty: 3, cancel: 4, wrong: 2,
+  const SHOW = { packed: 0, tie: 2, order: 4, rolled: 1.5, stay: 1.5, claim: 1, said: 1, voted: 3.5, visa: 2.6, stamped: 2,
+    moved: 2.8, jump: 5, trap: 5, rest: 4, stuck: 2.5, tooFar: 2.5, jailed: 4, penalty: 3, cancel: 4, wrong: 2,
     missed: 1.5, freed: 2, extraTry: 1.5, arriving: 4, bonus: 2, win: 6, playOn: 2 };
   const MAX_ROLLS = 3, MAX_PLAYERS = 16, PAUSE_LIMIT = 5 * 60000;
 

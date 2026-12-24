@@ -25,7 +25,7 @@ const line = (g, i, a) => { roll(g, i); g.act('p' + i, { a }, 0); };            
 const vote = (g, callers = []) => g.G.vote.voters.slice().forEach(id => g.act(id, { a: 'vote', call: callers.includes(id) }, 0));
 const turn = g => g.G.t && g.G.t.p;
 const last = (g, type) => g.G.events.filter(e => e.type === type).pop();
-const at = Route.at, B = at('Udachny'), ROAD = { pos: B, visa: 'proven' };      // a long piece of road with no special stops on the way
+const at = Route.at, B = at('Khatanga'), ROAD = { pos: B, visa: 'proven' };      // a long piece of road with no special stops on the way
 
 const tests = {
   'calls needed: 1, 2, 3 or 4 by number of players'() {
@@ -36,6 +36,16 @@ const tests = {
     assert.deepStrictEqual([Route.AGRA, Route.DELHI, Route.MADINAH, Route.MAKKAH], [6, 7, 199, 200]);
     for (const k in Route.special) assert.ok(Route.special[k].story, 'story for stop ' + k);
     for (const k in Route.jumps) assert.ok(!Route.special[Route.jumps[k]] || Route.exits[Route.jumps[k]], 'jump ' + k + ' does not chain to another jump');
+  },
+  'every special stop has a picture, every city has a flag, and every landmark on the map is drawn'() {
+    global.self = global; for (const f of ['art', 'places', 'stories', 'flags']) require('../js/' + f + '.js');
+    for (const k in Route.special) {
+      const city = Route.stops[k].name; assert.ok(Stories.has(city), 'picture for ' + city);
+      for (const a of Art.names) assert.ok(!/undefined|NaN|null/.test(Stories.draw(city, a, ['Owl', 'Cow', 'Frog'])), city + ' with ' + a);
+    }
+    assert.deepStrictEqual(Route.stops.slice(1).map(s => s.name).filter(n => !Flags.svg(n, 40)), ['Laayoune']);
+    for (const p of PLACES) assert.ok(Art.PICS[p[0]], p[0]); for (const c in VIEWS) assert.ok(Route.at(c) && Art.PICS[VIEWS[c]], c);
+    delete global.self;
   },
   'an escape never lands on another special stop'() {
     for (const k in Route.exits) for (const n of Route.exits[k]) {

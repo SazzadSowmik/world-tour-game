@@ -143,7 +143,7 @@
     const sx = x => (x - X0) * K, sy = y => (y - Y0) * K, P = [], at = {};
     for (let n = 1; n <= R.MAKKAH; n++) {
       const X = sx(BX[n]), Y = sy(BY[n]), near = only ? only.includes(n) : n >= from && n <= to;
-      if (near || (X > -20 && X < 1940 && Y > -20 && Y < 960)) P.push(at[n] = { no: n, X, Y, tx: X, ty: Y, near, name: R.stops[n].name });
+      if (near || (X > -20 && X < 1940 && Y > -20 && Y < 960)) P.push(at[n] = { no: n, X, Y, tx: X, ty: Y, near, at: n, name: R.stops[n].name });
     }
     const N = P.filter(s => s.near), gap = SR * 2 + 22;
     for (let i = 0; i < 3000; i++) {                  // push the stops apart until no two touch
@@ -224,9 +224,12 @@
   }
 
   // A ladder (green) or a jump back (red) between two stops
-  function jumpLine(a, b) {
+  function jumpCurve(a, b) {
     const p = L.G(a), s = L.G(b), bend = 0.22, c = [(p.X + s.X) / 2 + (s.Y - p.Y) * bend, (p.Y + s.Y) / 2 - (s.X - p.X) * bend];
-    const on = u => [(1 - u) ** 2 * p.X + 2 * u * (1 - u) * c[0] + u * u * s.X, (1 - u) ** 2 * p.Y + 2 * u * (1 - u) * c[1] + u * u * s.Y];
+    return { c, on: u => [(1 - u) ** 2 * p.X + 2 * u * (1 - u) * c[0] + u * u * s.X, (1 - u) ** 2 * p.Y + 2 * u * (1 - u) * c[1] + u * u * s.Y] };
+  }
+  function jumpLine(a, b) {
+    const p = L.G(a), s = L.G(b), { c, on } = jumpCurve(a, b);
     if (b < a) {
       const dd = 'M' + on(0.05).map(v => v.toFixed(0)).join(' ') + 'Q' + c.map(v => v.toFixed(0)).join(' ') + ' ' + on(0.95).map(v => v.toFixed(0)).join(' ');
       return '<path d="' + dd + '" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/><path d="' + dd + '" fill="none" stroke="' + RED + '" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 22"/>';
@@ -328,9 +331,64 @@
         if (!z || cost < z.cost) z = { cost, x, y, bb };
       }
       taken.push(z.bb);
+      const was = el.at; el.at = { x: z.x, y: z.y, L };
       el.style.transform = 'translate(' + z.x.toFixed(0) + 'px,' + z.y.toFixed(0) + 'px)';
+      if (trip && trip.id === p.id) { const t = trip; trip = null; travel(el, t, was && was.L === L ? was : null); }
     }
     Object.keys(beasts).forEach(id => { if (!S.players.some(p => p.id === id)) { beasts[id].remove(); delete beasts[id]; } });
+  }
+
+  // Sounds for the things that happen. A very fast test game is silent.
+  const sound = (name, n) => { if (SPEED <= 8) Sound.play(name, n); };
+  const HEAR = { rolled: 'dice', packed: 'dice', trap: 'stuck', stuck: 'stuck', rest: 'stuck', tooFar: 'stuck', jailed: 'jail', visa: 'visa', stamped: 'visa', extraTry: 'first', cancel: 'caught', arriving: 'arrive', win: 'win' };
+  function hear(e) {
+    if (e.type === 'voted') { if (e.enough) { sound('siren'); setTimeout(() => sound(e.lie ? 'caught' : 'honest'), 1500 / SPEED); } }
+    else if (HEAR[e.type]) sound(HEAR[e.type]);
+  }
+  // Sounds while people decide: a vote starts, somebody calls 999 or believes, somebody may roll again
+  let heard = {};
+  function hearLive() {
+    const v = S.vote, now = { at: S.phase + S.deadline, calls: v ? v.voters.filter(id => v.votes[id] === true).length : 0, taps: v ? Object.keys(v.votes).length : 0 };
+    if (now.at !== heard.at) { if (S.phase === 'vote' || S.phase === 'playOn' || S.phase === 'reward') sound('ask'); else if (S.phase === 'roll') sound(S.rolls ? 'first' : 'tap'); }
+    else if (S.phase === 'vote' && now.calls > heard.calls) sound('call'); else if (now.taps > heard.taps) sound('tap');
+    heard = now;
+  }
+
+  // An animal on its way. trip = { id, from, to, how }; it waits here until the camera stands still.
+  // how: hop (from stop to stop, forward or back), climb (a ladder), slide (a jump back), enter (from the visa line to Dhaka)
+  let trip = null;
+  const STILL = SPEED > 8 || matchMedia('(prefers-reduced-motion: reduce)').matches;      // no moving pictures
+  function travel(el, t, was) {
+    if (STILL || !el.animate) return;
+    const at = n => { const s = L.G(n); return [s.X, s.Y - 8]; }, end = [el.at.x, el.at.y], frames = [], lands = [];
+    const add = ([x, y], more, easing) => frames.push({ transform: 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)' + (more || ''), easing: easing || 'linear' });
+    let ms;
+    if (t.how === 'climb' || t.how === 'slide') {
+      const { on } = jumpCurve(t.from, t.to), up = t.how === 'climb', n = up ? 16 : 10;
+      ms = up ? 2700 : 1700;
+      for (let i = 0; i <= n; i++) { const u = up ? i / n : (i / n) ** 1.6; add(on(0.02 + 0.96 * u), up ? ' rotate(' + (i % 2 ? 8 : -8) + 'deg)' : ' rotate(' + (-24 * Math.sin(Math.PI * i / n)).toFixed(0) + 'deg)'); }
+      add(end);
+    } else {
+      let stops = [];
+      if (t.how === 'enter') { const a = [t.x, 960], b = at(1); stops = [1, 2, 3, 4].map(i => [a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5]); }
+      else {
+        const dir = t.to > t.from ? 1 : -1; for (let n = t.from + dir; n !== t.to; n += dir) stops.push(at(n));
+        const skip = Math.ceil(stops.length / 7); if (skip > 1) stops = stops.filter((_, i) => i % skip === 0);      // a long way back: bigger hops
+      }
+      stops.push(end);
+      let p = t.how === 'enter' ? [t.x, 960] : was ? [was.x, was.y] : at(t.from);
+      ms = stops.length * (stops.length > 6 ? 240 : 290);
+      add(p, ' scale(1.06,0.9)', 'ease-out');
+      for (const q of stops) {
+        const high = 26 + Math.min(40, Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.16);
+        add([(p[0] + q[0]) / 2, Math.min(p[1], q[1]) - high], ' scale(0.96,1.08)', 'ease-in'); add(q, ' scale(1.08,0.88)', 'ease-out'); p = q;
+      }
+      add(end); stops.forEach((_, i) => lands.push((i + 1) / stops.length));
+    }
+    if (t.how === 'climb' || t.how === 'slide') sound(t.how); else lands.forEach((u, i) => setTimeout(() => sound('hop', i), u * ms / SPEED));
+    el.classList.add('go');
+    const run = el.animate(frames, { duration: ms / SPEED, easing: 'linear' });
+    run.onfinish = run.oncancel = () => el.classList.remove('go');
   }
 
   /* ================= 3. the tickets and panels ================= */
@@ -340,6 +398,8 @@
   const their = id => nm(id) + '’s';
   const names = ids => { const a = ids.map(nm); return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
   let focus = null;                                   // the player the map is about. It stays with the last player until the next one rolls.
+  const flag = (n, w) => (n && R.stops[n] ? Flags.svg(R.stops[n].name, w) : '');
+  const city = n => place(n) + flag(n, 33);             // a city in a sentence, with its flag
   const focusPos = () => (focus && D[focus] ? D[focus].pos : 0);
   const die = (n, size, bg, dot) => A.die(n, size, bg, dot);
   const story = (n, id) => esc(R.special[n].story).replace(/\{name\}/g, nm(id));
@@ -373,7 +433,7 @@
   const SHAPE = (w, h, cut, r, n) => 'M' + r + ' 0H' + (w - r) + 'Q' + w + ' 0 ' + w + ' ' + r + 'V' + (cut - n) + 'A' + n + ' ' + n + ' 0 0 0 ' + w + ' ' + (cut + n) + 'V' + (h - r) + 'Q' + w + ' ' + h + ' ' + (w - r) + ' ' + h + 'H' + r + 'Q0 ' + h + ' 0 ' + (h - r) + 'V' + (cut + n) + 'A' + n + ' ' + n + ' 0 0 0 0 ' + (cut - n) + 'V' + r + 'Q0 0 ' + r + ' 0Z';
   const PAPER = '<svg class="shape" viewBox="0 0 470 872" aria-hidden="true"><path d="' + SHAPE(470, 860, 690, 26, 20) + '" transform="translate(0 10)" fill="' + INK + '" opacity="0.16"/><path d="' + SHAPE(470, 860, 690, 26, 20) + '" fill="#ffffff"/><path d="M36 690H434" stroke="#b4babf" stroke-width="3" stroke-dasharray="10 9"/></svg>';
   const ticket = c => PAPER + '<div class="top' + (c.lines ? ' tell' : '') + '">' + (c.clock ? CLOCK : '') + '<h1' + (c.tone ? ' class="' + c.tone + '"' : '') + '>' + c.title + '</h1><div class="pic">' + (c.pic || '') + '</div>' +
-    (c.name ? '<h2>' + c.name + '</h2>' : '') + (c.text ? '<p>' + c.text + '</p>' : '') + (c.lines ? '<ul>' + c.lines.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '') + '</div><div class="foot">' + (c.foot || '') + '</div>';
+    (c.name ? '<h2>' + c.name + flag(c.at, 52) + '</h2>' : '') + (c.text ? '<p>' + c.text + '</p>' : '') + (c.lines ? '<ul>' + c.lines.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '') + '</div><div class="foot">' + (c.foot || '') + '</div>';
   const CLOCK = '<div class="clock"><b data-secs></b><div class="bar"><i data-bar></i></div><button data-do="skip">Skip</button></div>';
   const waitFor = ids => line2('Waiting for ' + (ids.length < 3 ? names(ids) : ids.length + ' players'));
   const open = k => k.voters.filter(id => k.votes[id] === undefined);
@@ -407,7 +467,7 @@
         : pos >= R.LAST ? 'No lying from here. ' + goal(pos)
         : 'A secret roll. Then ' + nm(t) + ' may say any number.';
       const again = S.rolls > (S.phase === 'roll' ? 0 : 1);          // a 6, or honest and called: one more roll
-      return { title: again ? 'First Class!' : their(t) + ' turn', tone: again ? 'gold' : '', pic: d.stuck ? storyPic(t, pos) : scene(t, pos), name: d.stuck ? 'Stuck in ' + R.stops[pos].name : again ? nm(t) + ' rolls again' : place(pos), text: tip,
+      return { title: again ? 'First Class!' : their(t) + ' turn', tone: again ? 'gold' : '', pic: d.stuck ? storyPic(t, pos) : scene(t, pos), at: again ? 0 : pos, name: d.stuck ? 'Stuck in ' + R.stops[pos].name : again ? nm(t) + ' rolls again' : place(pos), text: tip,
         clock: 1, foot: wait(S.phase === 'roll' ? 'Rolling…' : !pos ? 'At the visa desk…' : 'Thinking…') };
     }
     if (S.phase === 'vote') {
@@ -418,7 +478,7 @@
     }
     if (S.phase === 'reward') return { title: 'Liar caught!', tone: 'good', pic: crowd(S.reward.callers), name: 'Good call', text: names(S.reward.choosing) + (S.reward.choosing.length > 1 ? ' pick' : ' picks') + ' a prize: up to 6 stops, forward or back.', clock: 1, foot: waitFor(S.reward.choosing) };
     if (S.phase === 'playOn') return { title: 'Play on?', pic: crowd(S.vote.voters), name: 'For 2nd and 3rd place', text: 'More than half must say yes.', clock: 1, foot: waitFor(open(S.vote)) };
-    return { title: their(t) + ' turn', pic: scene(t, pos), name: place(pos) };
+    return { title: their(t) + ' turn', pic: scene(t, pos), at: pos, name: place(pos) };
   }
 
   const goal = pos => (R.MAKKAH - pos > 6 ? 'From here, only real rolls.' : 'Only a real ' + (R.MAKKAH - pos) + ' reaches Makkah.');
@@ -446,18 +506,18 @@
         lines.push(said + (!e.enough ? (e.callers.length ? 'Only ' + e.callers.length + ' of ' + e.need + ' called 999.' : 'Nobody called 999.')
           : e.kind === 'dice' ? (e.lie ? 'But it was ' + dice(e.real) : 'It was true.') : e.lie ? 'It was fake.' : 'It was real.'));
       } else if (e.type === 'wrong') lines.push((e.callers.length < 4 ? names(e.callers) : e.callers.length + ' players') + ' called 999. Wrong call: ' + (e.callers.length > 1 ? 'they miss ' : 'misses ') + count(e.turns) + '.');
-      else if (e.type === 'visa') lines.push(who + ' is in Dhaka now.');
-      else if (e.type === 'moved') lines.push(who + ' went to ' + place(e.to) + '.');
-      else if (e.type === 'jump') lines.push((e.to > e.from ? 'Up to ' : 'Back to ') + place(e.to) + '.');
+      else if (e.type === 'visa') lines.push(who + ' is in Dhaka now' + flag(1, 33));
+      else if (e.type === 'moved') lines.push(who + ' went to ' + city(e.to));
+      else if (e.type === 'jump') lines.push((e.to > e.from ? 'Up to ' : 'Back to ') + city(e.to));
       else if (e.type === 'trap') lines.push('Only ' + R.exits[e.at].map(dice).join(' ') + ' gets ' + who + ' out.');
       else if (e.type === 'rest') lines.push(who + ' misses 1 turn.');
       else if (e.type === 'arriving') lines.push('No lying from here, only real rolls. ' + goal(e.at));
       else if (e.type === 'stuck') lines.push('Still stuck in ' + R.stops[D[e.p].pos].name + '.');
       else if (e.type === 'tooFar') lines.push(dice(e.n) + ' is too far. Makkah needs the exact number.');
-      else if (e.type === 'penalty') lines.push('Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop') + ' to ' + (e.to ? place(e.to) : 'the visa line') + (e.stuck ? ', and stuck there.' : '.'));
+      else if (e.type === 'penalty') lines.push('Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop') + ' to ' + (e.to ? city(e.to) : 'the visa line') + (e.stuck ? ' and stuck there.' : e.to ? '' : '.'));
       else if (e.type === 'jailed') lines.push('Jail for ' + count(e.turns) + '.');
-      else if (e.type === 'cancel') lines.push('Back to ' + place(e.to) + '.');
-      else if (e.type === 'bonus' && all('bonus').length < 3) lines.push(who + ' takes the prize: ' + place(e.to) + '.');
+      else if (e.type === 'cancel') lines.push('Back to ' + (e.to ? city(e.to) : 'the visa line.'));
+      else if (e.type === 'bonus' && all('bonus').length < 3) lines.push(who + ' takes the prize: ' + city(e.to));
       else if (e.type === 'freed') lines.push(who + ' is out of jail.');
       else if (e.type === 'hold') lines.push(who + ' is on hold.');
     }
@@ -476,7 +536,7 @@
     switch (e.type) {
       case 'tie': return { title: 'A tie!', pic: crowd(e.among), name: names(e.among), text: 'They roll again.' };
       case 'order': return { title: nm(e.order[0]) + ' goes first', pic: crowd(e.order), name: 'Bags are packed', text: 'First stop: the visa line. Everybody needs a 1.' };
-      case 'rolled': return e.n ? { title: who + ' rolled', pic: says(id, e.n), name: place(pos) } : null;
+      case 'rolled': return e.n ? { title: who + ' rolled', pic: says(id, e.n), at: pos, name: place(pos) } : null;
       case 'stay': return { title: who + ' stays in line', pic: scene(id, 0), name: e.six ? 'But it was a 6!' : 'No visa this time', text: e.six && S.rolls < 3 ? 'First Class: ' + who + ' rolls again.' : '' };
       case 'voted':
         if (!e.enough) return { title: e.callers.length ? 'Not enough calls' : 'Everybody believes', pic: e.kind === 'delhi' ? scene(id, pos) : says(id, e.said), name: e.callers.length + ' of ' + e.need + (e.need > 1 ? ' calls' : ' call'), text: 'The police stay home. Nobody knows the truth.' };
@@ -486,15 +546,15 @@
       case 'wrong': return { title: 'Wrong call!', tone: 'bad', pic: crowd(e.callers), name: names(e.callers), text: 'A long talk with the police. ' + (e.callers.length > 1 ? 'They miss' : nm(e.callers[0]) + ' misses') + ' ' + count(e.turns) + '.' };
       case 'visa': return { title: 'Visa!', tone: e.stamp ? 'gold' : '', pic: scene(id, 1), name: who + ' is in Dhaka', text: e.stamp ? 'A real visa, with a stamp. Nobody can call it fake.' : 'Real or fake? Nobody knows.' };
       case 'stamped': return { title: 'Real visa', tone: 'gold', pic: scene(id, pos), name: who + ' is safe', text: 'Delhi stamps the visa. It is real forever now.' };
-      case 'moved': return { title: who + ' moves', pic: scene(id, e.to), name: place(e.to), text: '' };
+      case 'moved': return { title: who + ' moves', pic: scene(id, e.to), at: e.to, name: place(e.to), text: '' };
       case 'arriving': return { title: 'Arriving in Makkah', tone: 'gold', pic: scene(id, e.at), name: 'No lying from here', text: 'Only real rolls now. ' + goal(e.at) };
-      case 'jump': return { title: e.to > e.from ? 'Lucky!' : 'Oh no!', tone: e.to > e.from ? 'good' : 'bad', pic: storyPic(id, e.from), name: R.stops[e.from].name, text: story(e.from, id), foot: '<div class="row ' + (e.to > e.from ? 'good' : 'bad') + '">' + A.icon(e.to > e.from ? 'ladder' : 'down', 50) + '<span class="big">to ' + place(e.to) + '</span></div>' };
-      case 'trap': return { title: 'Stuck!', tone: 'bad', pic: storyPic(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: needs(e.at) };
-      case 'rest': return { title: 'A short stop', tone: 'bad', pic: storyPic(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: line2('Misses 1 turn') };
-      case 'stuck': return { title: 'Still stuck', tone: 'bad', pic: storyPic(id, pos), name: R.stops[pos].name, text: pos === R.SAHARA && e.six ? 'One 6 is done. One more 6 to go.' : 'That was not the right number.', foot: needs(pos) };
-      case 'tooFar': return { title: 'Too far!', pic: scene(id, pos), name: place(pos), text: goal(pos) };
+      case 'jump': return { title: e.to > e.from ? 'Lucky!' : 'Oh no!', tone: e.to > e.from ? 'good' : 'bad', pic: storyPic(id, e.from), at: e.from, name: R.stops[e.from].name, text: story(e.from, id), foot: '<div class="row ' + (e.to > e.from ? 'good' : 'bad') + '">' + A.icon(e.to > e.from ? 'ladder' : 'down', 50) + '<span class="big">to ' + place(e.to) + '</span></div>' };
+      case 'trap': return { title: 'Stuck!', tone: 'bad', pic: storyPic(id, e.at), at: e.at, name: R.stops[e.at].name, text: story(e.at, id), foot: needs(e.at) };
+      case 'rest': return { title: 'A short stop', tone: 'bad', pic: storyPic(id, e.at), at: e.at, name: R.stops[e.at].name, text: story(e.at, id), foot: line2('Misses 1 turn') };
+      case 'stuck': return { title: 'Still stuck', tone: 'bad', pic: storyPic(id, pos), at: pos, name: R.stops[pos].name, text: pos === R.SAHARA && e.six ? 'One 6 is done. One more 6 to go.' : 'That was not the right number.', foot: needs(pos) };
+      case 'tooFar': return { title: 'Too far!', pic: scene(id, pos), at: pos, name: place(pos), text: goal(pos) };
       case 'jailed': return { title: e.at ? 'Jail!' : 'Dhaka Central Jail', tone: 'bad', pic: cell(id), name: who + ' misses ' + count(e.turns), text: !e.at ? 'Then back to the visa line.' : e.turns === Rules.MISS.stuckJail ? 'A lie while stuck costs more. After jail, still stuck in ' + R.stops[e.at].name + '.' : 'This jail is in ' + R.stops[e.at].name + '.' };
-      case 'penalty': return { title: 'Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop'), tone: 'bad', pic: scene(id, e.to), name: place(e.to), text: e.to ? 'You lose what you tried to win.' : 'All the way back. The visa is gone too.' };
+      case 'penalty': return { title: 'Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop'), tone: 'bad', pic: scene(id, e.to), at: e.to, name: place(e.to), text: e.to ? 'You lose what you tried to win.' : 'All the way back. The visa is gone too.' };
       case 'cancel': return { title: '6-6-6!', tone: 'bad', pic: scene(id, e.to), name: 'The turn is canceled', text: 'Three 6s in a row. ' + who + ' goes back to ' + place(e.to) + '.' };
       case 'missed': return { title: who + ' misses a turn', pic: e.jail ? cell(id) : scene(id, pos), name: e.jail ? jailName(pos) : place(pos), text: e.left ? e.left + ' more to miss.' : e.jail ? '' : 'Back in the game next time.' };
       case 'freed': return { title: 'Out of jail', pic: scene(id, pos), name: who + ' is back', text: !pos ? 'Back to the visa line.' : D[id].stuck ? 'But still stuck in ' + R.stops[pos].name + '.' : 'The trip goes on from ' + R.stops[pos].name + '.' };
@@ -532,26 +592,47 @@
     if (!ahead.length && focusPos() < R.MAKKAH) return '<div class="ahead"><h3>Road ahead</h3><div class="stop"><i style="background:' + GOOD + '">' + R.MAKKAH + '</i><span>Makkah</span><b>' + (R.MAKKAH - focusPos()) + ' to go</b></div></div>';
     return '<div class="ahead"><h3>Road ahead</h3>' + ahead.map(n => {
       const s = R.special[n], c = tone(n);
-      return '<div class="stop"><i style="background:' + c + '">' + n + '</i><span>' + esc(R.stops[n].name) + '</span>' +
+      return '<div class="stop"><i style="background:' + c + '">' + n + '</i><span>' + esc(R.stops[n].name) + '</span>' + flag(n, 36) +
         (s.to ? '<b style="color:' + c + '">to ' + s.to + '</b>' : s.exit ? s.exit.map(e => die(e, 34, RED)).join('') : '<b style="color:' + RED + '">1 turn</b>') + '</div>';
     }).join('') + '</div>';
   }
 
-  // The row of small tickets at the bottom, one for each player
+  // The bottom of the screen: the visa line, or a row of small tickets, one for each player
   function stripRow() {
-    const ids = S.order.length ? S.order.concat(S.players.map(p => p.id).filter(id => !S.order.includes(id))) : S.players.map(p => p.id), n = ids.length;
-    return '<div class="passes ' + (n <= 6 ? '' : n <= 9 ? 'mid' : 'small') + '">' + ids.map(id => {
+    const all = S.order.length ? S.order.concat(S.players.map(p => p.id).filter(id => !S.order.includes(id))) : S.players.map(p => p.id);
+    const waits = all.filter(id => D[id] && !D[id].pos && !D[id].jail && !D[id].done), rest = all.filter(id => !waits.includes(id));
+    $('strip').classList.toggle('line', waits.length > 0);
+    return waits.length ? visaLine(waits, rest) : passes(all, all.length <= 6 ? '' : all.length <= 9 ? 'mid' : 'small');
+  }
+  // Everybody without a visa stands in line at the visa office. The others have a small ticket next to the line.
+  const OFFICE = '<svg class="office" viewBox="0 0 196 140" aria-label="Visa office"><path d="M14 34H98V140H20Z" fill="#f4f6f7"/><path d="M98 34H182L176 140H98Z" fill="#dfe4e7"/><path d="M22 0H98V36H4Z" fill="#2b2f34"/><path d="M98 0H174L192 36H98Z" fill="#15171a"/><text x="98" y="26" text-anchor="middle" font-size="24" font-weight="700" fill="#ffffff">Visa</text>' +
+    '<path d="M30 48H98V84H30Z" fill="#33414c"/><path d="M98 48H166V84H98Z" fill="#26323b"/><path d="M128 66H150V74a8 8 0 0 1-8 8H136a8 8 0 0 1-8-8Z" fill="#ffffff"/><path d="M150 68h4a5 5 0 0 1 0 10h-5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M134 61q-3-4 0-7M142 61q-3-4 0-7" fill="none" stroke="#ffffff" stroke-width="2"/>' +
+    '<path d="M8 84H98V93H8Z" fill="#efb92f"/><path d="M98 84H188V93H98Z" fill="#d79b27"/><g transform="translate(80 98) scale(0.36)">' + A.dieShapes(1, INK, '#ffffff') + '</g></svg>';
+  function visaLine(ids, rest) {
+    const right = rest.length ? Math.min(rest.length * (rest.length > 5 ? 74 : 112), 780) + 16 : 0, room = 1920 - 236 - 24 - right, step = Math.min(150, room / ids.length);
+    const size = Math.min(84, step - 6), font = Math.max(12, Math.min(20, step / 5.2)), W = 236 + step * ids.length;
+    let rope = ''; const posts = Math.max(2, Math.round(W / 220)), gap = (W - 214) / posts;
+    for (let i = 0; i <= posts; i++) { const x = 214 + i * gap; rope += '<path d="M' + x + ' 14V104" stroke="#b98a24" stroke-width="6"/><circle cx="' + x + '" cy="11" r="8" fill="' + GOLD + '"/><path d="M' + (x - 14) + ' 106h28" stroke="#b98a24" stroke-width="6"/>' + (i < posts ? '<path d="M' + x + ' 24Q' + (x + gap / 2) + ' 52 ' + (x + gap) + ' 24" fill="none" stroke="#7b3b49" stroke-width="6"/>' : ''); }
+    return '<svg class="rope" viewBox="0 0 1920 140" aria-hidden="true"><rect y="96" width="1920" height="44" fill="#b7c0c6"/>' + rope + '</svg>' + OFFICE +
+      ids.map((id, i) => { const p = P(id), x = 236 + step * i + step / 2; return '<div class="wait' + (id === S.turn ? ' on' : '') + (D[id].hold ? ' hold' : '') + '" data-id="' + id + '" style="left:' + x.toFixed(0) + 'px;width:' + step.toFixed(0) + 'px;font-size:' + font.toFixed(0) + 'px"><i></i>' + A.animal(p.animal, size.toFixed(0)) + '<b>' + esc(p.name) + '</b></div>'; }).join('') +
+      (rest.length ? '<div class="beside" style="width:' + (right - 16) + 'px">' + passes(rest, 'small') + '</div>' : '');
+  }
+  function passes(ids, size) {
+    return '<div class="passes ' + size + '">' + ids.map(id => {
       const p = P(id), d = D[id]; if (!p || !d) return '';
       const city = d.pos ? esc(R.stops[d.pos].name) : 'Visa line';
       const where = d.done ? 'Makkah' : d.hold ? 'On hold' : d.jail ? 'Jail, ' + d.miss + (d.miss === 1 ? ' turn' : ' turns') : d.miss ? 'Misses ' + d.miss : d.stuck ? 'Stuck' : city;
-      return '<div class="pass' + (id === S.turn ? ' on' : '') + (d.hold ? ' hold' : '') + (d.jail || d.stuck || d.miss ? ' bad' : '') + '">' + A.animal(p.animal, 60) + '<div class="nm"><b>' + esc(p.name) + (d.stamp ? A.icon('check', 22) : '') + '</b><span>' + where + '</span></div><div class="no">' + (d.done ? ['', '1st', '2nd', '3rd'][d.done] : d.pos || '–') + '</div></div>';
+      return '<div class="pass' + (id === S.turn ? ' on' : '') + (d.hold ? ' hold' : '') + (d.jail || d.stuck || d.miss ? ' bad' : '') + '">' + A.animal(p.animal, 60) + '<div class="nm"><b>' + esc(p.name) + (d.stamp ? A.icon('check', 22) : '') + '</b><span>' + where + '</span></div><div class="no">' + (d.done ? ['', '1st', '2nd', '3rd'][d.done] : size === 'small' && d.jail ? 'Jail' : d.pos || '–') + '</div></div>';
     }).join('') + '</div>';
   }
 
+  let lastTick = 0;
   function timers() {                                  // the seconds and the time bar
     const G = game.G, el = document.querySelector('[data-secs]'); if (!el) return;
     const left = G.paused ? G.paused.left : Math.max(0, G.deadline - clock()), total = (G.secs || 10) * 1000;
     const s = Math.ceil(left / 1000);
+    if (s <= 5 && s > 0 && s !== lastTick && !G.paused && (G.phase === 'vote' || G.phase === 'choose' || G.phase === 'reward')) sound('tick');
+    lastTick = s;
     el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     document.querySelector('[data-bar]').style.width = Math.min(100, left / total * 100) + '%';
   }
@@ -574,6 +655,7 @@
   }
 
   /* ================= 4. showing what happens, one thing after another ================= */
+  let seat = 700;                                      // where in the line somebody stood
   let queue = [], busy = false, latest = null, lastSeq = 0;
   function sync() {
     const v = game.view(), live = v.phase !== 'show';   // while somebody must tap, nothing waits
@@ -603,12 +685,13 @@
       lit = lead ? { ring: R.jumps[mid] ? mid : pos + lead, jump: R.jumps[mid] ? [mid, R.jumps[mid]] : null } : null;
       if (lit && lit.jump) reveal([pos, mid, lit.jump[1]]);
     }
+    if (S.phase !== 'lobby' && S.phase !== 'show') hearLive();
     if (S.phase !== 'lobby' && S.phase !== 'over' && (S.phase !== 'show' || was === 'lobby' || !L)) aim(focusPos());
     draw();
   }
   // One thing that happened: change what the screen shows for the players, and show a ticket for it
   function play(e, shown) {
-    const d = e.p && D[e.p];
+    const d = e.p && D[e.p], was = d ? d.pos : 0;
     if (e.type === 'voted') tally = { voters: (S.vote && S.vote.voters) || e.callers, votes: {}, need: e.need };
     if (e.type === 'voted') tally.voters.forEach(id => { tally.votes[id] = e.callers.includes(id); });
     if (d) {
@@ -625,9 +708,14 @@
       else if (e.type === 'hold') d.hold = true;
     }
     if (e.type === 'wrong') e.callers.forEach(id => { if (D[id]) D[id].miss += e.turns; });
+    hear(e);
     if (!shown) return;
     news = e; lit = e.type === 'jump' ? { jump: [e.from, e.to] } : null;
     if (L && S.phase !== 'lobby') {
+      const back = e.type === 'penalty' || e.type === 'cancel';
+      if (e.type === 'visa') { const w = document.querySelector('.wait[data-id="' + e.p + '"]'); seat = w ? parseFloat(w.style.left) : 700; }
+      trip = e.type === 'visa' ? { id: e.p, from: 1, to: 1, how: 'enter', x: seat } : (e.type === 'moved' || e.type === 'bonus' || (back && e.to && was !== e.to)) ? { id: e.p, from: back ? was : e.from, to: e.to, how: 'hop' }
+        : e.type === 'jump' ? { id: e.p, from: e.from, to: e.to, how: e.to > e.from ? 'climb' : 'slide' } : null;
       if (e.type === 'rolled' && focus !== e.p) { focus = e.p; aim(focusPos()); }
       if (e.type === 'moved' && e.p === focus) reveal([e.from, e.to]);
       else if (e.type === 'jump') reveal([e.from, e.to]);
@@ -668,8 +756,9 @@
       const p = P(id); return '<div class="rank' + (i === 0 ? ' first' : '') + '"><i>' + (place3[i] || i + 1) + '</i>' + A.animal(p.animal, i === 0 ? 96 : 64) + '<b>' + esc(p.name) + '</b><span>' + (p.done ? 'Makkah' : place(p.pos)) + '</span></div>';
     }).join('') + '</div><button class="btn red" data-do="again">Play again</button></div>');
   }
+  const drawSound = () => { $('soundBtn').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="' + (Sound.on ? 'M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' : 'M16 9l6 6M22 9l-6 6') + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; $('soundBtn').setAttribute('aria-label', Sound.on ? 'Turn the sound off' : 'Turn the sound on'); };
   function drawMenu() {
-    $('menu').innerHTML = '<h2>Game ' + code + '</h2>' + invite() + '<button class="btn" data-do="full">Full screen</button><button class="btn" data-do="again">End this game</button><button class="btn" data-do="close">Close</button>';
+    $('menu').innerHTML = '<h2>Game ' + code + '</h2>' + invite() + '<button class="btn" data-do="sound">Sound: ' + (Sound.on ? 'on' : 'off') + '</button><button class="btn" data-do="full">Full screen</button><button class="btn" data-do="again">End this game</button><button class="btn" data-do="close">Close</button>';
   }
 
   // A new game with the same friends and the same link
@@ -696,6 +785,7 @@
     } else if (what === 'again') { if (G.phase === 'over' || G.phase === 'lobby' || confirm('End this game and go back to the start?')) { $('menu').hidden = true; again(); } }
     else if (what === 'menu') { drawMenu(); $('menu').hidden = !$('menu').hidden; }
     else if (what === 'close') $('menu').hidden = true;
+    else if (what === 'sound') { Sound.toggle(); drawSound(); if (!$('menu').hidden) drawMenu(); sound('tap'); }
     else if (what === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); $('menu').hidden = true; }
   });
 
@@ -706,7 +796,7 @@
   }
 
   /* ---------- go ---------- */
-  load(); drawLand(); fit();
+  load(); drawLand(); fit(); drawSound();
   addEventListener('resize', fit);
   lastSeq = game.G.seq;                                // after a refresh: do not show old news again
   net = Net.host(code, { state(s) { line = s; if (S && S.phase === 'lobby') drawLobby(); if (!$('menu').hidden) drawMenu(); }, message: fromPhone }, LOCAL, helper);

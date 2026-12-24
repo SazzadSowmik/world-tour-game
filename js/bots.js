@@ -17,7 +17,7 @@
       let best = real;
       for (let n = 1; n <= 6; n++) if (lead(n) > lead(best)) best = n;
       const more = lead(best) - lead(real);
-      const want = p.stuck && lead(real) === 0 ? 0.45 : lead(real) < 0 ? 0.5 : more >= 6 ? 0.4 : more >= 2 ? 0.2 : 0;
+      const want = p.stuck && lead(real) === 0 ? 0.25 : lead(real) < 0 ? 0.4 : more >= 6 ? 0.3 : more >= 2 ? 0.15 : 0;
       return rand() < want * lie ? best : real;
     }
     function suspects(v) {                              // how fishy does it look, 0 to 1
@@ -54,12 +54,13 @@
     }
     // Let every robot that has something to do, do it. Returns true if anything happened.
     // With opts.think (a function that gives milliseconds), a robot waits that long first, like a person.
+    // Then it also leaves the roll to the clock (SECS.botRoll), so people can read what just happened.
     const due = {};
     function step(now) {
       let did = false;
       for (const p of G.players.slice()) {
         if (!p.bot || p.hold || G.paused) continue;
-        if (!todo(p)) { delete due[p.id]; continue; }
+        if (!todo(p) || (opts.think && G.phase === 'roll')) { delete due[p.id]; continue; }
         if (opts.think) {
           const key = G.phase + ':' + G.deadline, d = due[p.id];
           if (!d || d.key !== key) { due[p.id] = { key, at: now + opts.think(G.phase) }; continue; }

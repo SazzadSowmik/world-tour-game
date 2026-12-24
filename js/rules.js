@@ -9,7 +9,11 @@
   'use strict';
 
   // Seconds a player gets for each thing
-  const SECS = { pack: 20, roll: 20, choose: 120, vote: 120, reward: 120, playOn: 120, pauseAsk: 10 };
+  // roll is long on purpose: between two rolls the host screen tells what just happened, and people read it.
+  // The next player ends it with a tap on the dice. A robot (botRoll) gives people a moment to read, then rolls.
+  const SECS = { pack: 20, roll: 300, botRoll: 10, choose: 120, vote: 120, reward: 120, playOn: 120, pauseAsk: 10 };
+  // Turns a player misses: a wrong 999 call, a caught liar, a caught liar who was already stuck
+  const MISS = { wrong: 1, jail: 3, stuckJail: 5 };
   // Seconds the host screen needs to show each thing that happens
   const SHOW = { packed: 0, tie: 2, order: 4, rolled: 1.5, stay: 1.5, claim: 1, said: 1, voted: 3.5, visa: 2, stamped: 2,
     moved: 2, jump: 5, trap: 5, rest: 4, stuck: 2.5, tooFar: 2.5, jailed: 4, penalty: 3, cancel: 4, wrong: 2,
@@ -38,7 +42,7 @@
       if (G.events.length > 80) G.events.shift();
       const ms = (SHOW[type] || 0) * 1000; G.count.shown += ms; if (!fast) G.showMs += ms;
     }
-    function wait(phase, secs, now) { G.phase = phase; G.deadline = now + secs * 1000; G.showMs = 0; }
+    function wait(phase, secs, now) { G.phase = phase; G.secs = secs; G.deadline = now + secs * 1000; G.showMs = 0; }
     // Let the host screen show what just happened, then go on
     function show(then, now) {
       G.phase = 'show'; G.then = then; G.deadline = now + G.showMs; G.showMs = 0;
@@ -120,14 +124,14 @@
       }
       G.t = null; G.phase = 'waiting'; G.deadline = 0;    // everybody is away
     }
-    function askRoll(now) { asked([G.t.p]); wait('roll', SECS.roll, now); }
+    function askRoll(now) { asked([G.t.p]); wait('roll', P(G.t.p).bot ? SECS.botRoll : SECS.roll, now); }
 
     // Where is the player? line: waiting for a visa. kadina: Dhaka to Delhi, only real rolls.
-    // road: may lie about the dice. end: Amman to Makkah, only real rolls.
+    // road: may lie about the dice. end: the last stops before Makkah, only real rolls.
     function zone(p) {
       if (p.pos === 0) return 'line';
       if (p.pos < R.DELHI) return 'kadina';
-      if (p.pos >= R.AMMAN) return 'end';
+      if (p.pos >= R.LAST) return 'end';
       return 'road';
     }
     function canLeave(p, n) {
@@ -138,8 +142,7 @@
     // How far the number takes this player, ladders and jumps back included
     function gain(p, n) {
       if (!canLeave(p, n)) return 0;
-      let to = p.pos + n;
-      if (p.pos < R.AMMAN && to > R.AMMAN) to = R.AMMAN; else if (to > END) return 0;
+      const to = p.pos + n; if (to > END) return 0;
       return (R.jumps[to] || to) - p.pos;
     }
 
@@ -197,12 +200,12 @@
       }
       if (lie) {                                          // caught
         if (kind === 'dice') punish(p);
-        else { Object.assign(p, { jail: true, miss: 2, pos: 0, visa: 'none', stuck: false, six: 0, extraTry: false }); ev('jailed', { p: p.id }); }
+        else { Object.assign(p, { pos: 0, visa: 'none', stuck: false, six: 0, extraTry: false }); jail(p, MISS.jail); }
         G.reward = { callers, can: {}, picks: {} };
         return show('reward', now);
       }
-      callers.forEach(id => { P(id).miss += 2; });        // honest: the callers are stuck with the police
-      ev('wrong', { callers });
+      callers.forEach(id => { P(id).miss += MISS.wrong; });                // honest: the callers talk to the police
+      ev('wrong', { callers, turns: MISS.wrong });
       if (kind === 'visa') return enter(p, 'proven', true, now);
       if (kind === 'delhi') { stamp(p); return settle(p, t.real, true, now); }
       settle(p, t.said, true, now);                       // First Class: roll again
@@ -233,27 +236,35 @@
         if (!out) return ev('stuck', { p: p.id, six: p.six });
         p.stuck = false; p.six = 0;
       }
-      let to = from + n;
-      if (from < R.AMMAN && to > R.AMMAN) to = R.AMMAN;                  // everyone stops in Amman
-      else if (to > END) return ev('tooFar', { p: p.id, n });            // the last steps need the exact number
+      const to = from + n;
+      if (to > END) return ev('tooFar', { p: p.id, n });                 // Makkah needs the exact number
       p.pos = to; ev('moved', { p: p.id, from, to });
       if (to === END) return win(p);
       const jump = R.jumps[to], exit = R.exits[to];
-      if (jump) {                                         // ladder or jump back. Nothing more happens where you land.
+      if (jump) {                                         // ladder or jump back
         p.pos = jump; ev('jump', { p: p.id, from: to, to: jump });
+        if (trapped(p)) ev('trap', { p: p.id, at: jump });
       } else if (exit) {
-        if (exit.length) { p.stuck = true; p.six = 0; ev('trap', { p: p.id, at: to }); }
+        if (trapped(p)) ev('trap', { p: p.id, at: to });
         else { p.miss += R.special[to].rest || 1; ev('rest', { p: p.id, at: to }); }
       }
     }
-    // Caught lying: you lose what you tried to win
+    // A stuck stop holds everybody who comes there, also after a jump or on the way back
+    function trapped(p) {
+      if (!(R.exits[p.pos] || []).length) return false;
+      p.stuck = true; p.six = 0; return true;
+    }
+    function jail(p, turns) { p.jail = true; p.miss = turns; ev('jailed', { p: p.id, at: p.pos, turns }); }
+    // Caught lying about the dice: you lose what you tried to win, and you sit in jail there.
+    // Already stuck? Then you do not go back, because that would set you free. You sit longer and stay stuck.
     function punish(p) {
       const t = G.t;
-      if (t.real === 6 && t.sixes === 2) return undo(p);  // lied to hide a third 6
+      if (t.real === 6 && t.sixes === 2) { undo(p); return jail(p, MISS.jail); }        // lied to hide a third 6
+      if (p.stuck) return jail(p, MISS.stuckJail);
       const lost = Math.max(t.said, gain(p, t.said)), from = p.pos, to = from - lost;
-      p.stuck = false; p.six = 0;
       if (to <= R.DHAKA) { p.pos = 0; p.visa = 'none'; } else p.pos = to;        // back in the visa line
-      ev('penalty', { p: p.id, from, to: p.pos, lost });
+      ev('penalty', { p: p.id, from, to: p.pos, lost, stuck: trapped(p) });
+      jail(p, MISS.jail);
     }
     // 6-6-6: the whole turn is canceled
     function undo(p) {
@@ -268,7 +279,7 @@
       const out = [];
       for (let step = -6; step <= 6; step++) {
         const s = p.pos + step;
-        if (!step || s < 2 || s > R.AMMAN || R.special[s] || s === R.DELHI) continue;       // never a special city
+        if (!step || s < 2 || s > R.LAST || R.special[s] || s === R.DELHI) continue;       // never a special city
         if ((p.pos < R.DELHI) !== (s < R.DELHI)) continue;                               // nobody skips the visa check
         out.push(s);
       }
@@ -401,5 +412,5 @@
       gain: (id, n) => gain(P(String(id)), n), zone: id => zone(P(String(id))), save: () => JSON.stringify(G) };
   }
 
-  return { create, load: (json, opts) => create(Object.assign({}, opts, { state: JSON.parse(json) })), callsNeeded, SECS, SHOW, MAX_PLAYERS };
+  return { create, load: (json, opts) => create(Object.assign({}, opts, { state: JSON.parse(json) })), callsNeeded, SECS, MISS, SHOW, MAX_PLAYERS };
 });

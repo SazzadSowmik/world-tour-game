@@ -213,6 +213,7 @@
   return {
     stops, special: SPECIAL, exits, jumps,
     DHAKA: 1, AGRA: at('Agra'), DELHI: at('Delhi'), SAHARA: at('Tamanrasset'),
-    AMMAN: at('Amman'), MADINAH: at('Madinah'), MAKKAH: at('Makkah'),
+    MADINAH: at('Madinah'), MAKKAH: at('Makkah'),
+    LAST: at('Makkah') - 7,                               // from here only real rolls: nobody lies their way into Madinah or Makkah
   };
 });

@@ -99,6 +99,8 @@ body.host { background: var(--ink); overflow: hidden; }
 .beast.big { width: 76px; height: 76px; margin: -38px 0 0 -38px; border-width: 8px; z-index: 2; }
 .beast.away { opacity: 0; }
 .beast.hold svg { opacity: 0.35; }
+.beast.jail { overflow: hidden; }
+.beast.jail::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, var(--ink) 9px 12px); }
 
 /* the left ticket */
 .card { position: absolute; left: 40px; top: 40px; width: 470px; height: 860px; }
@@ -118,12 +120,18 @@ body.host { background: var(--ink); overflow: hidden; }
 .card .foot { position: absolute; left: 0; top: 690px; width: 470px; height: 170px; padding: 0 38px; display: flex; align-items: center; }
 .card .row { display: flex; align-items: center; gap: 18px; font-size: 30px; font-weight: 600; }
 .card .row .big { font-size: 38px; font-weight: 700; line-height: 1.1; }
-.card .clock { width: 100%; }
-.card .clock span { display: block; font-size: 28px; font-weight: 600; line-height: 1; margin-bottom: 4px; }
-.card .clock .line { display: flex; align-items: center; justify-content: space-between; }
-.card .clock b { font-size: 46px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.card .clock button { min-height: 60px; padding: 0 28px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 26px; font-weight: 600; }
-.card .bar { height: 18px; margin-top: 12px; border-radius: 9px; background: var(--paper); overflow: hidden; }
+.card .clock { flex: none; display: flex; align-items: center; gap: 16px; margin: -8px 0 4px; }
+.card .clock b { min-width: 78px; font-size: 36px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.card .clock button { min-height: 52px; padding: 0 22px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 24px; font-weight: 600; }
+.card .bar { flex: 1; height: 12px; border-radius: 6px; background: var(--paper); overflow: hidden; }
+.card .tell { gap: 12px; }
+.card .tell .pic { min-height: 60px; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: 25px; line-height: 1.24; font-weight: 500; }
+.card li + li { margin-top: 7px; }
+.card li svg { display: inline-block; vertical-align: -7px; }
+.card .next span { font-size: 25px; font-weight: 500; line-height: 1.2; color: var(--mute); }
+.card .next b { display: block; font-size: 36px; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.card .next svg { flex: none; }
 .card .bar i { display: block; height: 100%; background: var(--ink); transition: width 0.2s linear; }
 
 /* the right panels: small world map, and the road ahead or the vote */

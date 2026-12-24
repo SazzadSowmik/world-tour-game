@@ -24,7 +24,7 @@ open it again. The game, the link and the players are still there.
 
 There is nothing to build and nothing to install. It is only files.
 
-After a change, raise the number in `?v=2` in `index.html` and `play.html`, so browsers do not mix old and new files.
+After a change, raise the number in `?v=3` in `index.html` and `play.html`, so browsers do not mix old and new files.
 
 ## Phones on any network (the connection helper)
 

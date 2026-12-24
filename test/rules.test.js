@@ -33,7 +33,7 @@ const tests = {
   },
   'the road has 150 stops and every special stop has a story'() {
     assert.strictEqual(Route.stops.length - 1, 150);
-    assert.deepStrictEqual([Route.AGRA, Route.DELHI, Route.AMMAN, Route.MADINAH, Route.MAKKAH], [6, 7, 148, 149, 150]);
+    assert.deepStrictEqual([Route.AGRA, Route.DELHI, Route.MADINAH, Route.MAKKAH], [6, 7, 149, 150]);
     for (const k in Route.special) assert.ok(Route.special[k].story, 'story for stop ' + k);
     for (const k in Route.jumps) assert.ok(!Route.special[Route.jumps[k]] || Route.exits[Route.jumps[k]], 'jump ' + k + ' does not chain to another jump');
   },
@@ -63,22 +63,22 @@ const tests = {
     assert.strictEqual(g.view().players[0].stamp, false); assert.strictEqual(last(g, 'voted').real, null);
     assert.strictEqual(turn(g), 'p1');
   },
-  'fake visa caught: Dhaka Central Jail for 2 turns, then back in the line'() {
-    const g = mk(3, [4, 3, 2, 3, 3, 3, 3, 2]); line(g, 0, 'visa'); vote(g, ['p1']);
-    assert.ok(P(g, 0).jail); assert.strictEqual(P(g, 0).miss, 2); assert.strictEqual(last(g, 'voted').real, 4);
+  'fake visa caught: Dhaka Central Jail for 3 turns, then back in the line'() {
+    const g = mk(3, [4, 3, 2, 3, 3, 3, 3, 3, 3, 2]); line(g, 0, 'visa'); vote(g, ['p1']);
+    assert.ok(P(g, 0).jail); assert.strictEqual(P(g, 0).miss, 3); assert.strictEqual(last(g, 'voted').real, 4);
     assert.ok(P(g, 1).extraTry, 'a right caller in the visa line gets one more try');
     line(g, 1, 'stay'); assert.strictEqual(turn(g), 'p1'); assert.strictEqual(g.G.t.rolls, 1);
     line(g, 1, 'stay'); assert.ok(!P(g, 1).extraTry);
-    line(g, 2, 'stay'); line(g, 1, 'stay'); line(g, 2, 'stay');           // p0 misses two turns
+    line(g, 2, 'stay'); line(g, 1, 'stay'); line(g, 2, 'stay'); line(g, 1, 'stay'); line(g, 2, 'stay');           // p0 misses three turns
     assert.ok(!P(g, 0).jail); line(g, 1, 'stay'); line(g, 2, 'stay');
     assert.strictEqual(turn(g), 'p0'); assert.strictEqual(P(g, 0).visa, 'none');
   },
-  'honest visa, wrongly called: stamp, First Class roll, the caller misses 2 turns'() {
+  'honest visa, wrongly called: stamp, First Class roll, the caller misses 1 turn'() {
     const g = mk(3, [1, 3, 3]); line(g, 0, 'visa'); vote(g, ['p1']);
-    assert.strictEqual(P(g, 0).visa, 'proven'); assert.strictEqual(P(g, 1).miss, 2);
+    assert.strictEqual(P(g, 0).visa, 'proven'); assert.strictEqual(P(g, 1).miss, 1);
     assert.strictEqual(turn(g), 'p0'); assert.strictEqual(g.G.phase, 'roll');
     roll(g, 0); assert.strictEqual(P(g, 0).pos, 4);                         // Kadina Phase: a real roll, no vote
-    assert.strictEqual(turn(g), 'p2'); assert.strictEqual(P(g, 1).miss, 1);
+    assert.strictEqual(turn(g), 'p2'); assert.strictEqual(P(g, 1).miss, 0);
   },
   'too few calls: nobody is punished and nobody is rewarded'() {
     const g = mk(5, [4]); line(g, 0, 'visa'); assert.strictEqual(g.G.vote.need, 2); vote(g, ['p1']);
@@ -97,7 +97,7 @@ const tests = {
     g = mk(3, [3]); set(g, 0, { pos: 5, visa: 'fake' }); roll(g, 0); vote(g);
     assert.strictEqual(P(g, 0).visa, 'proven'); assert.strictEqual(P(g, 0).pos, 8);      // not caught: real forever
     g = mk(3, [3, 2]); set(g, 0, { pos: 5, visa: 'true' }); roll(g, 0); vote(g, ['p1']);
-    assert.strictEqual(P(g, 0).pos, 8); assert.strictEqual(P(g, 1).miss, 2); assert.strictEqual(turn(g), 'p0');
+    assert.strictEqual(P(g, 0).pos, 8); assert.strictEqual(P(g, 1).miss, 1); assert.strictEqual(turn(g), 'p0');
     g = mk(3, [3]); set(g, 0, { pos: 5, visa: 'proven' }); roll(g, 0);
     assert.strictEqual(g.G.vote, null); assert.strictEqual(P(g, 0).pos, 8);              // stamped: no vote
   },
@@ -113,7 +113,7 @@ const tests = {
     const h = mk(3, [6, 4, 6]); set(h, 0, ROAD);
     say(h, 0, 6); vote(h, ['p1']); say(h, 0, 4); vote(h, ['p2']); say(h, 0, 6); vote(h);
     assert.strictEqual(P(h, 0).pos, 66); assert.strictEqual(h.G.t.rolls, 0, 'the third roll is the last: a new turn starts');
-    assert.strictEqual(P(h, 1).miss, 1, 'both wrong callers are missing turns, so it is p0 again');
+    assert.strictEqual(turn(h), 'p0', 'both wrong callers miss 1 turn, so it is p0 again'); assert.strictEqual(P(h, 1).miss, 0);
   },
   'caught: you lose what you tried to win, ladder included'() {
     const g = mk(3, [4]); set(g, 0, { pos: 9, visa: 'proven' }); set(g, 1, { pos: 20, visa: 'proven' });
@@ -129,11 +129,39 @@ const tests = {
     const g = mk(3, [2]); set(g, 0, ROAD); say(g, 0, 5); vote(g, ['p2']);
     assert.strictEqual(P(g, 0).pos, 45); assert.strictEqual(last(g, 'voted').real, 2);
   },
+  'caught lying: jail for 3 turns at the place you go back to, then the trip goes on'() {
+    const g = mk(2, [2, 3, 3, 3, 3, 3]); set(g, 0, ROAD); say(g, 0, 5); vote(g, ['p1']);
+    assert.strictEqual(P(g, 0).pos, 45); assert.ok(P(g, 0).jail); assert.strictEqual(P(g, 0).miss, 3); assert.ok(!P(g, 0).stuck);
+    assert.deepStrictEqual([last(g, 'jailed').at, last(g, 'jailed').turns], [45, 3]);
+    line(g, 1, 'stay');                                                     // the reward: one more try in the visa line
+    for (let left = 2; left >= 0; left--) { assert.strictEqual(turn(g), 'p1'); line(g, 1, 'stay'); assert.strictEqual(P(g, 0).miss, left); }
+    line(g, 1, 'stay'); assert.strictEqual(turn(g), 'p0'); assert.ok(!P(g, 0).jail); assert.strictEqual(P(g, 0).pos, 45);
+  },
+  'caught lying while stuck: 5 turns in jail, no going back, and still stuck after that'() {
+    const g = mk(2, [1, 3, 3, 3, 3, 3, 3, 3, 4]); set(g, 0, { pos: 35, visa: 'proven', stuck: true });
+    say(g, 0, 3); vote(g, ['p1']);
+    assert.strictEqual(P(g, 0).pos, 35); assert.ok(P(g, 0).stuck); assert.ok(P(g, 0).jail); assert.strictEqual(P(g, 0).miss, 5);
+    for (let i = 0; i < 7; i++) { assert.strictEqual(turn(g), 'p1'); line(g, 1, 'stay'); }      // the extra try, then p0 misses 5 turns
+    assert.strictEqual(turn(g), 'p0'); assert.ok(!P(g, 0).jail); assert.ok(P(g, 0).stuck);
+    say(g, 0, 4); vote(g); assert.strictEqual(P(g, 0).pos, 35, 'Tokyo still needs a 3');
+  },
+  'a stuck stop holds everybody: also on the way back and after a jump'() {
+    const g = mk(2, [2]); set(g, 0, { pos: 40, visa: 'proven' }); say(g, 0, 5); vote(g, ['p1']);
+    assert.strictEqual(P(g, 0).pos, 35); assert.ok(P(g, 0).stuck); assert.strictEqual(P(g, 0).miss, 3); assert.ok(last(g, 'penalty').stuck);
+    const k = mk(2, [1]); set(k, 0, { pos: 144, visa: 'proven' }); roll(k, 0);
+    assert.strictEqual(P(k, 0).pos, 132); assert.ok(P(k, 0).stuck, 'Cairo to Durban: the hippo holds you');
+  },
+  'the time to read: 5 minutes for the next player, a robot rolls after 10 seconds'() {
+    const g = mk(2, [3, 3, 3]); line(g, 0, 'stay'); assert.strictEqual(turn(g), 'p1');
+    g.tick(299000); assert.strictEqual(g.G.phase, 'roll'); g.tick(300000); assert.strictEqual(g.G.phase, 'choose');
+    const b = mk(2, [3, 3, 3]); P(b, 1).bot = true; line(b, 0, 'stay'); assert.strictEqual(b.G.secs, 10);
+    b.tick(9000); assert.strictEqual(b.G.phase, 'roll'); b.tick(10000); assert.strictEqual(b.G.phase, 'choose');
+  },
   'honest but called: move, roll again, and wrong calls add up'() {
     const g = mk(3, [5, 2]); set(g, 0, ROAD); say(g, 0, 5); vote(g, ['p1']);
-    assert.strictEqual(P(g, 0).pos, 55); assert.strictEqual(P(g, 1).miss, 2); assert.strictEqual(turn(g), 'p0');
+    assert.strictEqual(P(g, 0).pos, 55); assert.strictEqual(P(g, 1).miss, 1); assert.strictEqual(turn(g), 'p0');
     say(g, 0, 2); assert.ok(g.G.vote.voters.includes('p1'), 'a player who misses turns can still vote');
-    vote(g, ['p1']); assert.strictEqual(P(g, 1).miss, 4);
+    vote(g, ['p1']); assert.strictEqual(P(g, 1).miss, 2);
   },
   '6-6-6 cancels the turn'() {
     const g = mk(3, [6, 6, 6]); set(g, 0, ROAD);
@@ -143,7 +171,7 @@ const tests = {
   'hiding a third 6 with a lie: caught = turn canceled, believed = fine'() {
     let g = mk(3, [6, 6, 6]); set(g, 0, ROAD);
     say(g, 0, 6); vote(g); say(g, 0, 6); vote(g); say(g, 0, 5); vote(g, ['p1']);
-    assert.strictEqual(P(g, 0).pos, 50);
+    assert.strictEqual(P(g, 0).pos, 50); assert.strictEqual(P(g, 0).miss, 3); assert.ok(P(g, 0).jail);
     g = mk(3, [6, 6, 6]); set(g, 0, ROAD);
     say(g, 0, 6); vote(g); say(g, 0, 6); vote(g); say(g, 0, 5); vote(g);
     assert.strictEqual(P(g, 0).pos, 67);
@@ -153,8 +181,6 @@ const tests = {
     say(g, 0, 2); vote(g); assert.ok(P(g, 0).stuck); assert.strictEqual(P(g, 0).pos, 35);
     line(g, 1, 'stay'); say(g, 0, 4); vote(g); assert.strictEqual(P(g, 0).pos, 35);
     line(g, 1, 'stay'); say(g, 0, 3); vote(g); assert.strictEqual(P(g, 0).pos, 38); assert.ok(!P(g, 0).stuck);
-    const h = mk(2, [1]); set(h, 0, { pos: 35, visa: 'proven', stuck: true });
-    say(h, 0, 3); vote(h, ['p1']); assert.strictEqual(P(h, 0).pos, 32); assert.ok(!P(h, 0).stuck);
   },
   'the Sahara needs two 6s, and a third 6 cancels the escape'() {
     const g = mk(2, [6, 3, 3, 6, 6, 6]); set(g, 0, { pos: Route.SAHARA, visa: 'proven', stuck: true });
@@ -169,27 +195,27 @@ const tests = {
     say(g, 0, 4); vote(g); assert.strictEqual(P(g, 0).pos, 88); assert.strictEqual(P(g, 0).miss, 1);
     line(g, 1, 'stay'); assert.strictEqual(turn(g), 'p1'); line(g, 1, 'stay'); assert.strictEqual(turn(g), 'p0');
   },
-  'ladders and jumps back, and no trap where a jump lands'() {
+  'ladders and jumps back'() {
     const g = mk(2, [2]); set(g, 0, { pos: 8, visa: 'proven' }); say(g, 0, 2); vote(g); assert.strictEqual(P(g, 0).pos, 24);
     const h = mk(2, [1]); set(h, 0, { pos: 60, visa: 'proven' }); say(h, 0, 1); vote(h); assert.strictEqual(P(h, 0).pos, 46);
-    const k = mk(2, [1]); set(k, 0, { pos: 144, visa: 'proven' }); say(k, 0, 1); vote(k);
-    assert.strictEqual(P(k, 0).pos, 132); assert.ok(!P(k, 0).stuck, 'Cairo to Durban: the hippo does not block you');
   },
-  'everyone stops in Amman, then only real rolls and the exact number'() {
-    const g = mk(2, [5, 3, 3, 3, 1, 3, 2, 3, 1]); set(g, 0, { pos: 146, visa: 'proven' });
-    say(g, 0, 5); vote(g); assert.strictEqual(P(g, 0).pos, 148);
-    line(g, 1, 'stay'); roll(g, 0); assert.strictEqual(g.G.vote, null); assert.strictEqual(P(g, 0).pos, 148, 'a 3 is too far');
-    line(g, 1, 'stay'); roll(g, 0); assert.strictEqual(P(g, 0).pos, 149);
-    line(g, 1, 'stay'); roll(g, 0); assert.strictEqual(P(g, 0).pos, 149, 'from Madinah only a 1');
-    line(g, 1, 'stay'); roll(g, 0); assert.strictEqual(P(g, 0).pos, 150);
-    assert.strictEqual(g.G.phase, 'over'); assert.deepStrictEqual(g.G.ranking, ['p0', 'p1']);
-    const h = mk(2, [2]); set(h, 0, { pos: 148, visa: 'proven' }); roll(h, 0); assert.strictEqual(h.G.phase, 'over');
+  'the last 7 stops: only real rolls, no votes, and the exact number goes straight to Makkah'() {
+    const E = Route.MAKKAH, g = mk(2, [6, 3, 4]); set(g, 0, { pos: E - 4, visa: 'proven' });
+    roll(g, 0); assert.strictEqual(g.G.vote, null, 'no vote'); assert.strictEqual(P(g, 0).pos, E - 4, 'a 6 is too far');
+    roll(g, 0); assert.strictEqual(P(g, 0).pos, E - 1, 'the 6 was First Class, then a 3: Madinah');
+    line(g, 1, 'stay'); assert.strictEqual(turn(g), 'p0');
+    const h = mk(2, [4]); set(h, 0, { pos: E - 4, visa: 'proven' }); roll(h, 0);
+    assert.strictEqual(P(h, 0).pos, E); assert.strictEqual(h.G.phase, 'over'); assert.deepStrictEqual(h.G.ranking, ['p0', 'p1']);
+    const k = mk(2, [3, 3, 1]); set(k, 0, { pos: E - 1, visa: 'proven' }); roll(k, 0); assert.strictEqual(P(k, 0).pos, E - 1, 'from Madinah only a 1');
+    line(k, 1, 'stay'); roll(k, 0); assert.strictEqual(k.G.phase, 'over');
+    assert.strictEqual(Route.LAST, E - 7); 
+    const m = mk(2, [2]); set(m, 0, { pos: E - 8, visa: 'proven' }); roll(m, 0); assert.strictEqual(m.G.phase, 'choose', 'before that you may still lie, but no number reaches Madinah');
   },
-  'reward: up to 6 stops, never past Delhi or Amman, nothing when stuck or in jail'() {
-    const g = mk(4); set(g, 0, { pos: 5, visa: 'true' }); set(g, 1, { pos: 8, visa: 'proven' }); set(g, 2, { pos: 146, visa: 'proven' });
+  'reward: up to 6 stops, never past Delhi or into the last stops, nothing when stuck or in jail'() {
+    const g = mk(4); set(g, 0, { pos: 5, visa: 'true' }); set(g, 1, { pos: 8, visa: 'proven' }); set(g, 2, { pos: 142, visa: 'proven' });
     assert.deepStrictEqual(g.targets('p0'), [2, 3, 4]);
     assert.deepStrictEqual(g.targets('p1'), [9, 11, 12, 14]);
-    assert.deepStrictEqual(g.targets('p2'), [141, 142, 143, 144, 147, 148]);
+    assert.deepStrictEqual(g.targets('p2'), [137, 138, 139, 141, 143]);
     set(g, 1, { stuck: true }); assert.deepStrictEqual(g.targets('p1'), []);
     set(g, 2, { pos: 149 }); assert.deepStrictEqual(g.targets('p2'), []);
     assert.deepStrictEqual(g.targets('p3'), []);
@@ -220,11 +246,11 @@ const tests = {
   },
   'time is up: real number is used, no tap = believe'() {
     const g = mk(3, [4]); set(g, 0, ROAD);
-    g.tick(60000); assert.strictEqual(g.G.phase, 'choose');
-    g.tick(60000 + 119000); assert.strictEqual(g.G.phase, 'choose', '2 minutes to decide');
-    g.tick(180000); assert.strictEqual(g.G.t.said, 4); assert.strictEqual(g.G.phase, 'vote');
-    g.tick(180000 + 119000); assert.strictEqual(g.G.phase, 'vote', '2 minutes to vote');
-    g.tick(300000); assert.strictEqual(P(g, 0).pos, 54);
+    g.tick(300000); assert.strictEqual(g.G.phase, 'choose');
+    g.tick(300000 + 119000); assert.strictEqual(g.G.phase, 'choose', '2 minutes to decide');
+    g.tick(420000); assert.strictEqual(g.G.t.said, 4); assert.strictEqual(g.G.phase, 'vote');
+    g.tick(420000 + 119000); assert.strictEqual(g.G.phase, 'vote', '2 minutes to vote');
+    g.tick(540000); assert.strictEqual(P(g, 0).pos, 54);
   },
   'skip: ends the waiting now, taps count, no tap = believe'() {
     let g = mk(5, [2]); set(g, 0, ROAD); assert.strictEqual(g.G.players.length, 5); roll(g, 0);

@@ -107,7 +107,7 @@
     const m = v.phase === 'show' && calm ? Object.assign({}, me, calm) : me;
     const foot = fact(turn && !mine && (v.phase === 'roll' || v.phase === 'choose') ? first(turn) + '’s turn' : '&nbsp;');
     if (m.done) return { kind: 'done', html: ticket(who(me) + mid(A.animal(me.animal, 220), h('You are in Makkah')), fact(m.done === 1 ? 'You won!' : m.done === 2 ? '2nd place' : '3rd place')) };
-    if (m.jail) return { kind: 'jail', html: ticket(who(me, 1) + mid('<div class="cell">' + A.animal(me.animal, 208) + bars + '</div>', h('Dhaka Central Jail')), fact(turns(m.miss))) };
+    if (m.jail) return { kind: 'jail', html: ticket(who(me, 1) + mid('<div class="cell">' + A.animal(me.animal, 208) + bars + '</div>', h(m.pos ? 'Jail in ' + R.stops[m.pos].name : 'Dhaka Central Jail')), fact(turns(m.miss))) };
     if (m.miss > 0 && why === 'wrong') return { kind: 'wrong', html: ticket(who(me, 1) + mid('<div class="cell up">' + A.animal(me.animal, 206) + tape + '</div>', h('Wrong call!')), fact(turns(m.miss))) };
     if (m.miss > 0) return { kind: 'miss', html: ticket(who(me, 1) + mid('<div class="dim">' + A.animal(me.animal, 200) + '</div>', h(place(m.pos))), fact(turns(m.miss))) };
     if (m.stuck) return { kind: 'stuck', html: ticket(who(me, 1) + mid(A.animal(me.animal, 180), h('Stuck in ' + R.stops[m.pos].name)), leave(m.pos)) };

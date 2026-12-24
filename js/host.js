@@ -39,6 +39,7 @@
       code = s.code; seats = s.seats || {}; nextId = s.nextId || 0;
       game = Rules.load(s.state);
       const G = game.G, shift = clock() - s.at;                        // the time stood still while the page was closed
+      if (!G.secs) G.events = [];                                      // saved by an older version: its news looks different
       if (G.deadline) G.deadline += shift;
       if (G.paused) G.paused.at += shift;
       if (G.ask) G.ask.until += shift;
@@ -58,7 +59,7 @@
     const id = seats[key], v = game.view(id), now = clock();
     v.events = v.events.slice(-12);
     const asking = G.ask && id && G.ask.by !== id && !G.ask.yes.concat(G.ask.no).includes(id);
-    const total = asking ? Rules.SECS.pauseAsk : Rules.SECS[G.phase === 'packing' ? 'pack' : G.phase] || 0;
+    const total = asking ? Rules.SECS.pauseAsk : G.secs || 0;
     const left = asking ? G.ask.until - now : G.deadline ? G.deadline - now : 0;
     net.send(conn, { t: 'view', v, left: Math.max(0, left) / SPEED, total: total * 1000 / SPEED, free: freeAnimals() });
   }
@@ -284,12 +285,12 @@
   const beasts = {};
   function drawBeasts() {
     if (!L || moving || !S) return;
-    const taken = [], turn = S.turn, list = S.players.slice().sort((a, b) => (b.id === turn) - (a.id === turn));
+    const taken = [], turn = focus, list = S.players.slice().sort((a, b) => (b.id === turn) - (a.id === turn));
     for (const p of list) {
       let el = beasts[p.id];
       if (!el) { el = beasts[p.id] = document.createElement('div'); el.innerHTML = A.animal(p.animal, 60); $('beasts').appendChild(el); }
-      const d = D[p.id], s = d && d.pos && !d.jail ? L.at[d.pos] : null, big = p.id === turn, r = big ? 38 : 28;
-      el.className = 'beast' + (big ? ' big' : '') + (s ? '' : ' away') + (d && d.hold ? ' hold' : '');
+      const d = D[p.id], s = d && d.pos ? L.at[d.pos] : null, big = p.id === turn, r = big ? 38 : 28;
+      el.className = 'beast' + (big ? ' big' : '') + (s ? '' : ' away') + (d && d.hold ? ' hold' : '') + (d && d.jail ? ' jail' : '');
       if (!s) continue;
       const R0 = s.near ? SR : 9;
       let z;
@@ -310,7 +311,8 @@
   const nm = id => { const p = P(id); return p ? esc(p.name) : '?'; };
   const their = id => nm(id) + '’s';
   const names = ids => { const a = ids.map(nm); return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
-  const focusPos = () => (S && S.turn && D[S.turn] ? D[S.turn].pos : 0);
+  let focus = null;                                   // the player the map is about. It stays with the last player until the next one rolls.
+  const focusPos = () => (focus && D[focus] ? D[focus].pos : 0);
   const die = (n, size, bg, dot) => A.die(n, size, bg, dot);
   const story = (n, id) => esc(R.special[n].story).replace(/\{name\}/g, nm(id));
   const needs = n => '<div class="row"><span>Roll</span>' + R.exits[n].map(e => die(e, 64, RED)).join('') + '<span>to leave</span></div>';
@@ -337,50 +339,101 @@
 
   const SHAPE = (w, h, cut, r, n) => 'M' + r + ' 0H' + (w - r) + 'Q' + w + ' 0 ' + w + ' ' + r + 'V' + (cut - n) + 'A' + n + ' ' + n + ' 0 0 0 ' + w + ' ' + (cut + n) + 'V' + (h - r) + 'Q' + w + ' ' + h + ' ' + (w - r) + ' ' + h + 'H' + r + 'Q0 ' + h + ' 0 ' + (h - r) + 'V' + (cut + n) + 'A' + n + ' ' + n + ' 0 0 0 0 ' + (cut - n) + 'V' + r + 'Q0 0 ' + r + ' 0Z';
   const PAPER = '<svg class="shape" viewBox="0 0 470 872" aria-hidden="true"><path d="' + SHAPE(470, 860, 690, 26, 20) + '" transform="translate(0 10)" fill="' + INK + '" opacity="0.16"/><path d="' + SHAPE(470, 860, 690, 26, 20) + '" fill="#ffffff"/><path d="M36 690H434" stroke="#b4babf" stroke-width="3" stroke-dasharray="10 9"/></svg>';
-  const ticket = c => PAPER + '<div class="top"><h1' + (c.tone ? ' class="' + c.tone + '"' : '') + '>' + c.title + '</h1><div class="pic">' + (c.pic || '') + '</div>' +
-    (c.name ? '<h2>' + c.name + '</h2>' : '') + (c.text ? '<p>' + c.text + '</p>' : '') + '</div><div class="foot">' + (c.foot || '') + '</div>';
-  const clockWith = t => '<div class="clock">' + (t ? '<span>' + t + '</span>' : '') + '<div class="line"><b data-secs></b><button data-do="skip">Skip</button></div><div class="bar"><i data-bar></i></div></div>', clockFoot = clockWith('');
+  const ticket = c => PAPER + '<div class="top' + (c.lines ? ' tell' : '') + '">' + (c.clock ? CLOCK : '') + '<h1' + (c.tone ? ' class="' + c.tone + '"' : '') + '>' + c.title + '</h1><div class="pic">' + (c.pic || '') + '</div>' +
+    (c.name ? '<h2>' + c.name + '</h2>' : '') + (c.text ? '<p>' + c.text + '</p>' : '') + (c.lines ? '<ul>' + c.lines.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '') + '</div><div class="foot">' + (c.foot || '') + '</div>';
+  const CLOCK = '<div class="clock"><b data-secs></b><div class="bar"><i data-bar></i></div><button data-do="skip">Skip</button></div>';
+  const waitFor = ids => line2('Waiting for ' + (ids.length < 3 ? names(ids) : ids.length + ' players'));
+  const open = k => k.voters.filter(id => k.votes[id] === undefined);
   const wait = t => '<div class="row">' + die(0, 94) + '<span class="big">' + t + '</span></div>';
   const line2 = t => '<div class="row"><span class="big">' + t + '</span></div>';
 
   // What a said number would do, and what happens if it was a lie
   function outcome(id, n) {
-    const pos = D[id].pos, lead = S.leads ? S.leads[n - 1] : n, to = pos + lead, mid = pos < R.AMMAN ? Math.min(pos + n, R.AMMAN) : pos + n, sp = R.special[to];
+    const pos = D[id].pos, lead = S.leads ? S.leads[n - 1] : n, to = pos + lead, mid = pos + n, sp = R.special[to];
     if (!lead) return D[id].stuck ? 'stays stuck in ' + R.stops[pos].name : 'stays in ' + R.stops[pos].name;
     if (R.jumps[mid]) return (R.jumps[mid] > mid ? 'up the ladder to ' : 'the jump back to ') + place(to);
     return 'goes to ' + place(to) + (sp ? (sp.exit ? ', and gets stuck there' : ', and misses a turn there') : '');
   }
   function penalty(id, n) {
     const pos = D[id].pos, lost = Math.max(n, S.leads ? S.leads[n - 1] : n), to = pos - lost;
-    return to <= 1 ? 'all the way back to the visa line!' : 'back ' + lost + ' stops to ' + place(to);
+    if (D[id].stuck) return 'jail for ' + Rules.MISS.stuckJail + ' turns, and still stuck';
+    return (to <= 1 ? 'back to the visa line' : 'back ' + lost + (lost > 1 ? ' stops to ' : ' stop to ') + place(to)) + ', and jail for ' + Rules.MISS.jail + ' turns';
   }
 
   // The left ticket while the game waits for somebody
   function phaseTicket() {
     const t = S.turn, d = t && D[t], pos = d ? d.pos : 0;
-    if (S.phase === 'packing') return { title: 'Bag Packing Round', pic: crowd(S.pack.among), name: S.pack.tie ? 'A tie! Roll again' : 'Everybody rolls', text: 'The highest number goes first.', foot: clockFoot };
+    if (S.phase === 'packing') return { title: 'Bag Packing Round', pic: crowd(S.pack.among), name: S.pack.tie ? 'A tie! Roll again' : 'Everybody rolls', text: 'The highest number goes first.', clock: 1, foot: waitFor(S.pack.among.filter(id => !S.pack.rolls[id])) };
     if (S.phase === 'waiting') return { title: 'Everybody is away', name: 'The trip waits', text: 'Tap “I am back” on your phone.' };
     if (!t) return { title: 'World Tour', name: 'Dhaka to Makkah' };
+    if (S.phase === 'roll') { const c = recap(); if (c) return c; }
     if (S.phase === 'roll' || S.phase === 'choose') {
       const tip = !pos ? 'A 1 gives the Global Travel Visa. Or just say you got it.'
         : d.stuck ? story(pos, t)
         : pos < R.DELHI ? 'Kadina Phase: only real rolls until Delhi.'
-        : pos === R.AMMAN ? 'No more lies now. A 2 reaches Makkah, a 1 reaches Madinah.'
-        : pos === R.MADINAH ? 'Only a 1 reaches Makkah.'
+        : pos >= R.LAST ? 'No more lies now. ' + goal(pos)
         : 'A secret roll. Then ' + nm(t) + ' may say any number.';
       const again = S.rolls > (S.phase === 'roll' ? 0 : 1);          // a 6, or honest and called: one more roll
       return { title: again ? 'First Class!' : their(t) + ' turn', tone: again ? 'gold' : '', pic: scene(t, pos), name: d.stuck ? 'Stuck in ' + R.stops[pos].name : again ? nm(t) + ' rolls again' : place(pos), text: tip,
-        foot: S.phase === 'roll' ? wait('Rolling…') : clockWith(!pos ? 'At the visa desk…' : 'Thinking…') };
+        clock: 1, foot: wait(S.phase === 'roll' ? 'Rolling…' : !pos ? 'At the visa desk…' : 'Thinking…') };
     }
     if (S.phase === 'vote') {
       const k = S.vote.kind;
-      if (k === 'delhi') return { title: 'Delhi', tone: 'gold', pic: scene(t, pos), name: 'Last visa check', text: 'Is ' + their(t) + ' visa fake? Call now, or it is real forever.', foot: clockFoot };
-      if (k === 'visa') return { title: nm(t) + ' says', pic: says(t, 1), name: '“I got the Visa”', text: '<b class="good">Nobody stops ' + nm(t) + ':</b> on to Dhaka.<br><b class="bad">Fake visa found:</b> Dhaka Central Jail.', foot: clockFoot };
-      return { title: nm(t) + ' says', pic: says(t, S.said), name: 'Is it a lie?', text: '<b class="good">Nobody stops ' + nm(t) + ':</b> ' + outcome(t, S.said) + '.<br><b class="bad">' + nm(t) + ' gets caught:</b> ' + penalty(t, S.said) + '.', foot: clockFoot };
+      if (k === 'delhi') return { title: 'Delhi', tone: 'gold', pic: scene(t, pos), name: 'Last visa check', text: 'Is ' + their(t) + ' visa fake? Call now, or it is real forever.', clock: 1, foot: waitFor(open(S.vote)) };
+      if (k === 'visa') return { title: nm(t) + ' says', pic: says(t, 1), name: '“I got the Visa”', text: '<b class="good">Nobody stops ' + nm(t) + ':</b> on to Dhaka.<br><b class="bad">Fake visa found:</b> Dhaka Central Jail, 3 turns.', clock: 1, foot: waitFor(open(S.vote)) };
+      return { title: nm(t) + ' says', pic: says(t, S.said), name: 'Is it a lie?', text: '<b class="good">Nobody stops ' + nm(t) + ':</b> ' + outcome(t, S.said) + '.<br><b class="bad">' + nm(t) + ' gets caught:</b> ' + penalty(t, S.said) + '.', clock: 1, foot: waitFor(open(S.vote)) };
     }
-    if (S.phase === 'reward') return { title: 'Liar caught!', tone: 'good', pic: crowd(S.reward.callers), name: 'Good call', text: names(S.reward.choosing) + (S.reward.choosing.length > 1 ? ' pick' : ' picks') + ' a prize: up to 6 stops, forward or back.', foot: clockFoot };
-    if (S.phase === 'playOn') return { title: 'Play on?', pic: crowd(S.vote.voters), name: 'For 2nd and 3rd place', text: 'More than half must say yes.', foot: clockFoot };
+    if (S.phase === 'reward') return { title: 'Liar caught!', tone: 'good', pic: crowd(S.reward.callers), name: 'Good call', text: names(S.reward.choosing) + (S.reward.choosing.length > 1 ? ' pick' : ' picks') + ' a prize: up to 6 stops, forward or back.', clock: 1, foot: waitFor(S.reward.choosing) };
+    if (S.phase === 'playOn') return { title: 'Play on?', pic: crowd(S.vote.voters), name: 'For 2nd and 3rd place', text: 'More than half must say yes.', clock: 1, foot: waitFor(open(S.vote)) };
     return { title: their(t) + ' turn', pic: scene(t, pos), name: place(pos) };
+  }
+
+  const goal = pos => (R.MAKKAH - pos > 6 ? 'From here, only real rolls.' : 'Only a real ' + (R.MAKKAH - pos) + ' reaches Makkah.');
+  const count = n => n + (n === 1 ? ' turn' : ' turns');
+  const jailName = pos => (pos ? 'Jail in ' + R.stops[pos].name : 'Dhaka Central Jail');
+  // Everything since the last tap on the dice
+  function lastTurn() {
+    let i = S.events.length - 1; while (i > 0 && S.events[i].type !== 'rolled' && S.events[i].type !== 'order') i--;
+    return S.events.slice(Math.max(0, i));
+  }
+  // Between two rolls: a ticket that tells what just happened. It stays until the next player taps the dice.
+  const TOP = ['win', 'jump', 'trap', 'rest', 'voted', 'cancel', 'stuck', 'tooFar', 'visa', 'moved', 'stay', 'order'];
+  function recap() {
+    const list = lastTurn(), t = S.turn, bot = P(t) && P(t).bot;
+    const top = TOP.map(k => list.find(e => e.type === k && (k !== 'voted' || e.enough))).find(Boolean); if (!top) return null;
+    const c = eventTicket(top), lines = [], dice = n => die(n, 30), all = k => list.filter(e => e.type === k).map(e => e.p).filter((id, i, a) => a.indexOf(id) === i);
+    if (['jump', 'trap', 'rest'].includes(top.type)) lines.push(story(top.at || top.from, top.p));
+    for (const e of list) {
+      const who = e.p && nm(e.p);
+      if (e.type === 'order') lines.push(c.text);
+      else if (e.type === 'rolled' && e.n) lines.push(who + ' rolled ' + dice(e.n));
+      else if (e.type === 'stay') lines.push(who + ' waits for a real 1.');
+      else if (e.type === 'voted') {
+        const said = e.kind === 'dice' ? who + ' said ' + dice(e.said) + ' ' : e.kind === 'visa' ? who + ' said “I got the Visa”. ' : 'The last visa check. ';
+        lines.push(said + (!e.enough ? (e.callers.length ? 'Only ' + e.callers.length + ' of ' + e.need + ' called 999.' : 'Nobody called 999.')
+          : e.kind === 'dice' ? (e.lie ? 'But it was ' + dice(e.real) : 'It was true.') : e.lie ? 'It was fake.' : 'It was real.'));
+      } else if (e.type === 'wrong') lines.push((e.callers.length < 4 ? names(e.callers) : e.callers.length + ' players') + ' called 999. Wrong call: ' + (e.callers.length > 1 ? 'they miss ' : 'misses ') + count(e.turns) + '.');
+      else if (e.type === 'visa') lines.push(who + ' is in Dhaka now.');
+      else if (e.type === 'moved') lines.push(who + ' went to ' + place(e.to) + '.');
+      else if (e.type === 'jump') lines.push((e.to > e.from ? 'Up to ' : 'Back to ') + place(e.to) + '.');
+      else if (e.type === 'trap') lines.push('Only ' + R.exits[e.at].map(dice).join(' ') + ' gets ' + who + ' out.');
+      else if (e.type === 'rest') lines.push(who + ' misses 1 turn.');
+      else if (e.type === 'stuck') lines.push('Still stuck in ' + R.stops[D[e.p].pos].name + '.');
+      else if (e.type === 'tooFar') lines.push(dice(e.n) + ' is too far. Makkah needs the exact number.');
+      else if (e.type === 'penalty') lines.push('Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop') + ' to ' + (e.to ? place(e.to) : 'the visa line') + (e.stuck ? ', and stuck there.' : '.'));
+      else if (e.type === 'jailed') lines.push('Jail for ' + count(e.turns) + '.');
+      else if (e.type === 'cancel') lines.push('Back to ' + place(e.to) + '.');
+      else if (e.type === 'bonus' && all('bonus').length < 3) lines.push(who + ' takes the prize: ' + place(e.to) + '.');
+      else if (e.type === 'freed') lines.push(who + ' is out of jail.');
+      else if (e.type === 'hold') lines.push(who + ' is on hold.');
+    }
+    const group = (ids, one, more) => { if (ids.length) lines.push((ids.length < 4 ? names(ids) : ids.length + ' players') + ' ' + (ids.length > 1 ? more : one)); };
+    if (all('bonus').length > 2) group(all('bonus'), '', 'take a prize.');
+    group(all('extraTry'), 'gets one more try for the visa.', 'get one more try for the visa.');
+    group(all('missed'), 'misses a turn.', 'miss a turn.');
+    const tip = bot ? 'The robot rolls by itself.' : D[t].stuck ? 'Stuck in ' + R.stops[D[t].pos].name + '.' : D[t].pos && D[t].pos < R.DELHI ? 'Kadina Phase: only real rolls.' : D[t].pos >= R.LAST ? goal(D[t].pos) : 'Tap the dice on your phone.';
+    return { title: c.title, tone: c.tone, pic: c.pic, lines, clock: 1,
+      foot: '<div class="row next">' + A.animal(P(t).animal, 92) + '<span><b>' + nm(t) + (S.rolls ? ' rolls again' : ' is next') + '</b>' + tip + '</span></div>' };
   }
 
   // The left ticket while the screen shows something that happened
@@ -396,20 +449,20 @@
         if (e.lie) return e.kind === 'dice' ? { title: 'Busted!', tone: 'bad', pic: truth(e.said, e.real), name: who + ' lied', text: 'The callers were right.' }
           : { title: 'Fake visa!', tone: 'bad', pic: e.kind === 'visa' ? truth(1, e.real) : cell(id), name: who + ' lied', text: 'The callers were right.' };
         return { title: e.kind === 'dice' ? 'Honest!' : 'Real visa!', tone: 'good', pic: e.kind === 'delhi' ? scene(id, pos) : says(id, e.said || 1, GOOD), name: who + ' told the truth', text: S.rolls < 3 ? 'First Class: ' + who + ' rolls again.' : 'The callers were wrong.' };
-      case 'wrong': return { title: 'Wrong call!', tone: 'bad', pic: crowd(e.callers), name: names(e.callers), text: 'A long talk with the police. ' + (e.callers.length > 1 ? 'They miss' : nm(e.callers[0]) + ' misses') + ' 2 turns.' };
+      case 'wrong': return { title: 'Wrong call!', tone: 'bad', pic: crowd(e.callers), name: names(e.callers), text: 'A long talk with the police. ' + (e.callers.length > 1 ? 'They miss' : nm(e.callers[0]) + ' misses') + ' ' + count(e.turns) + '.' };
       case 'visa': return { title: 'Visa!', tone: e.stamp ? 'gold' : '', pic: scene(id, 1), name: who + ' is in Dhaka', text: e.stamp ? 'A real visa, with a stamp. Nobody can call it fake.' : 'Real or fake? Nobody knows.' };
       case 'stamped': return { title: 'Real visa', tone: 'gold', pic: scene(id, pos), name: who + ' is safe', text: 'Delhi stamps the visa. It is real forever now.' };
-      case 'moved': return { title: who + ' moves', pic: scene(id, e.to), name: place(e.to), text: e.to === R.AMMAN ? 'Everybody stops in Amman. From here, only real rolls.' : e.to === R.MADINAH ? 'One more step. Only a 1 reaches Makkah.' : '' };
+      case 'moved': return { title: who + ' moves', pic: scene(id, e.to), name: place(e.to), text: e.to >= R.LAST && e.to < R.MAKKAH ? goal(e.to) : '' };
       case 'jump': return { title: e.to > e.from ? 'Lucky!' : 'Oh no!', tone: e.to > e.from ? 'good' : 'bad', pic: scene(id, e.from), name: R.stops[e.from].name, text: story(e.from, id), foot: '<div class="row ' + (e.to > e.from ? 'good' : 'bad') + '">' + A.icon(e.to > e.from ? 'ladder' : 'down', 50) + '<span class="big">to ' + place(e.to) + '</span></div>' };
       case 'trap': return { title: 'Stuck!', tone: 'bad', pic: scene(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: needs(e.at) };
       case 'rest': return { title: 'A short stop', tone: 'bad', pic: scene(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: line2('Misses 1 turn') };
       case 'stuck': return { title: 'Still stuck', tone: 'bad', pic: scene(id, pos), name: R.stops[pos].name, text: pos === R.SAHARA && e.six ? 'One 6 is done. One more 6 to go.' : 'That was not the right number.', foot: needs(pos) };
-      case 'tooFar': return { title: 'Too far!', pic: scene(id, pos), name: place(pos), text: 'The last steps need the exact number.' };
-      case 'jailed': return { title: 'Dhaka Central Jail', tone: 'bad', pic: cell(id), name: who + ' had a fake visa', text: 'Misses 2 turns. Then back to the visa line.' };
+      case 'tooFar': return { title: 'Too far!', pic: scene(id, pos), name: place(pos), text: goal(pos) };
+      case 'jailed': return { title: e.at ? 'Jail!' : 'Dhaka Central Jail', tone: 'bad', pic: cell(id), name: who + ' misses ' + count(e.turns), text: !e.at ? 'Then back to the visa line.' : e.turns === Rules.MISS.stuckJail ? 'A lie while stuck costs more. After jail, still stuck in ' + R.stops[e.at].name + '.' : 'This jail is in ' + R.stops[e.at].name + '.' };
       case 'penalty': return { title: 'Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop'), tone: 'bad', pic: scene(id, e.to), name: place(e.to), text: e.to ? 'You lose what you tried to win.' : 'All the way back. The visa is gone too.' };
       case 'cancel': return { title: '6-6-6!', tone: 'bad', pic: scene(id, e.to), name: 'The turn is canceled', text: 'Three 6s in a row. ' + who + ' goes back to ' + place(e.to) + '.' };
-      case 'missed': return { title: who + ' misses a turn', pic: e.jail ? cell(id) : scene(id, pos), name: e.jail ? 'Dhaka Central Jail' : place(pos), text: e.left ? e.left + ' more to miss.' : e.jail ? '' : 'Back in the game next time.' };
-      case 'freed': return { title: 'Free again', pic: scene(id, 0), name: who + ' leaves jail', text: 'Back to the visa line.' };
+      case 'missed': return { title: who + ' misses a turn', pic: e.jail ? cell(id) : scene(id, pos), name: e.jail ? jailName(pos) : place(pos), text: e.left ? e.left + ' more to miss.' : e.jail ? '' : 'Back in the game next time.' };
+      case 'freed': return { title: 'Out of jail', pic: scene(id, pos), name: who + ' is back', text: !pos ? 'Back to the visa line.' : D[id].stuck ? 'But still stuck in ' + R.stops[pos].name + '.' : 'The trip goes on from ' + R.stops[pos].name + '.' };
       case 'extraTry': return { title: 'Good call!', tone: 'good', pic: scene(id, 0), name: who + ' gets one more try', text: 'A right call in the visa line gives one extra roll.' };
       case 'bonus': return { title: 'Good call!', tone: 'good', pic: scene(id, e.to), name: who + ' takes the prize', text: (e.to > e.from ? 'Forward' : 'Back') + ' to ' + place(e.to) + '.' };
       case 'win': return { title: e.place === 1 ? who + ' wins!' : (e.place === 2 ? '2nd' : '3rd') + ' place', tone: 'gold', pic: cup(id), name: 'Makkah', text: who + ' reached Makkah' + (e.place === 1 ? ' first' : '') + '. The trip of a lifetime.' };
@@ -461,7 +514,7 @@
 
   function timers() {                                  // the seconds and the time bar
     const G = game.G, el = document.querySelector('[data-secs]'); if (!el) return;
-    const left = G.paused ? G.paused.left : Math.max(0, G.deadline - clock()), total = (Rules.SECS[G.phase === 'packing' ? 'pack' : G.phase] || 10) * 1000;
+    const left = G.paused ? G.paused.left : Math.max(0, G.deadline - clock()), total = (G.secs || 10) * 1000;
     const s = Math.ceil(left / 1000);
     el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     document.querySelector('[data-bar]').style.width = Math.min(100, left / total * 100) + '%';
@@ -507,6 +560,8 @@
     S = latest; D = {};
     S.players.forEach(p => { D[p.id] = { pos: p.pos, jail: p.jail, miss: p.miss, stuck: p.stuck, stamp: p.stamp, hold: p.hold, done: p.done }; });
     if (S.phase !== 'show') { news = null; tally = null; lit = null; }
+    const before = S.phase === 'roll' && !S.rolls && (lastTurn().find(e => e.type === 'rolled') || {}).p;
+    if (before && P(before)) focus = before; else if (S.phase !== 'show' || !focus || !P(focus)) focus = S.turn;
     if (S.phase === 'vote' && S.vote.kind === 'dice' && S.turn) {                      // light up where the said number leads
       const pos = D[S.turn].pos, lead = S.leads[S.said - 1], mid = pos + S.said;
       lit = lead ? { ring: R.jumps[mid] ? mid : pos + lead, jump: R.jumps[mid] ? [mid, R.jumps[mid]] : null } : null;
@@ -526,18 +581,19 @@
       else if (e.type === 'moved' || e.type === 'jump' || e.type === 'bonus') d.pos = e.to;
       else if (e.type === 'trap') d.stuck = true;
       else if (e.type === 'rest') d.miss += 1;
-      else if (e.type === 'jailed') Object.assign(d, { pos: 0, jail: true, miss: 2, stuck: false, stamp: false });
-      else if (e.type === 'penalty' || e.type === 'cancel') { d.pos = e.to; d.stuck = false; if (!e.to) d.stamp = false; }
+      else if (e.type === 'jailed') { Object.assign(d, { jail: true, miss: e.turns, pos: e.at }); if (!e.at) d.stuck = d.stamp = false; }
+      else if (e.type === 'penalty' || e.type === 'cancel') { d.pos = e.to; d.stuck = !!e.stuck; if (!e.to) d.stamp = false; }
       else if (e.type === 'missed') d.miss = e.left;
       else if (e.type === 'freed') d.jail = false;
       else if (e.type === 'win') { d.done = e.place; d.pos = R.MAKKAH; }
       else if (e.type === 'hold') d.hold = true;
     }
-    if (e.type === 'wrong') e.callers.forEach(id => { if (D[id]) D[id].miss += 2; });
+    if (e.type === 'wrong') e.callers.forEach(id => { if (D[id]) D[id].miss += e.turns; });
     if (!shown) return;
     news = e; lit = e.type === 'jump' ? { jump: [e.from, e.to] } : null;
     if (L && S.phase !== 'lobby') {
-      if (e.type === 'moved' && e.p === S.turn) reveal([e.from, e.to]);
+      if (e.type === 'rolled' && focus !== e.p) { focus = e.p; aim(focusPos()); }
+      if (e.type === 'moved' && e.p === focus) reveal([e.from, e.to]);
       else if (e.type === 'jump') reveal([e.from, e.to]);
       else if ((e.type === 'penalty' || e.type === 'cancel') && e.to) reveal([e.to]);
     }

@@ -116,6 +116,7 @@
   function sign(n) {
     const s = R.special[n], box = (w, c) => '<rect width="' + w + '" height="33" rx="7" fill="' + c + '"/>';
     if (n === R.DELHI) return { w: 134, svg: box(134, GOLD) + '<text x="67" y="24" text-anchor="middle" font-size="21" font-weight="600" fill="' + INK + '">Real visa</text>' };
+    if (n === R.LAST + 1) return { w: 212, h: 62, svg: '<rect width="212" height="62" rx="8" fill="' + INK + '"/>' + word(12, 25, 'Arriving in Makkah', 20, '#ffffff', 700) + word(12, 49, 'No lying from here', 20, '#ffffff', 500) };
     if (!s) return null;
     if (s.to) { const w = s.to > 99 ? 108 : 94; return { w, svg: box(w, tone(n)) + '<g color="#ffffff" transform="translate(5 5) scale(0.95)">' + A.ICON[s.to > n ? 'ladder' : 'down'] + '</g>' + word(34, 24, 'to ' + s.to, 21, '#ffffff', 700) }; }
     if (!s.exit) return { w: 106, svg: box(106, RED) + '<g color="#ffffff" transform="translate(6 5) scale(0.95)">' + A.ICON.lock + '</g>' + word(34, 24, '1 turn', 21, '#ffffff', 700) };
@@ -124,10 +125,11 @@
   }
 
   // The zoom is about the same everywhere. ZOOM is what we want, MAX is the closest.
-  const ZOOM = 3.2, MAX = 4;
+  // The last stops before Makkah are close together, so there the camera goes nearer.
+  const ZOOM = 3.2, max = from => (from >= R.LAST ? 6.5 : 4);
   const zoomFor = (from, to) => {
     const x = BX.slice(from, to + 1), y = BY.slice(from, to + 1);
-    return Math.min(MAX, (FIT[2] - FIT[0]) / Math.max(1, Math.max(...x) - Math.min(...x)), (FIT[3] - FIT[1]) / Math.max(1, Math.max(...y) - Math.min(...y)));
+    return Math.min(max(from), (FIT[2] - FIT[0]) / Math.max(1, Math.max(...x) - Math.min(...x)), (FIT[3] - FIT[1]) / Math.max(1, Math.max(...y) - Math.min(...y)));
   };
 
   // One camera for a part of the road: fits the stops from..to on the screen, pushes them apart,
@@ -136,7 +138,7 @@
   function layout(from, to, only) {
     let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
     for (let n = from; n <= to; n++) if (!only || only.includes(n)) { a = Math.min(a, BX[n]); b = Math.max(b, BX[n]); c = Math.min(c, BY[n]); d = Math.max(d, BY[n]); }
-    const K = Math.min((FIT[2] - FIT[0]) / Math.max(b - a, 60), (FIT[3] - FIT[1]) / Math.max(d - c, 60), MAX);
+    const K = Math.min((FIT[2] - FIT[0]) / Math.max(b - a, 60), (FIT[3] - FIT[1]) / Math.max(d - c, 60), max(from));
     const X0 = (a + b) / 2 - (FIT[0] + FIT[2]) / 2 / K, Y0 = (c + d) / 2 - (FIT[1] + FIT[3]) / 2 / K;
     const sx = x => (x - X0) * K, sy = y => (y - Y0) * K, P = [], at = {};
     for (let n = 1; n <= R.MAKKAH; n++) {
@@ -164,7 +166,7 @@
     let names = '';
     N.map(s => [s, sign(s.no)]).sort((p, s) => (s[1] ? 1 : 0) - (p[1] ? 1 : 0)).forEach(([s, tag]) => {
       const tw = s.name.length * FONT * 0.57 + 6, tail = tag ? tag.w + 4 : 0;
-      const shapes = tail ? [[tw + tail + 6, 34, 0], [Math.max(tw, tail), 68, 1]] : [[tw, 32, 0]];
+      const th = tag && tag.h || 33, shapes = tail ? [[tw + tail + 6, th + 1, 0], [Math.max(tw, tail), th + 35, 1]] : [[tw, 32, 0]];
       let z;
       for (const [w, h, under] of shapes) for (const g of [5, 12, 22, 36, 54, 76]) for (const [ax, ay] of DIRS) {
         const l = SR + g, x = ax > 0 ? s.X + (ay ? l * 0.6 : l) : ax < 0 ? s.X - (ay ? l * 0.6 : l) - w : s.X - w / 2;
@@ -259,6 +261,7 @@
   // Always 1 stop back and the next 6 (one roll). Then as many more as fit without zooming out:
   // up to 17 ahead, the farthest move in one turn (6 + 6 + 5).
   function range(pos) {
+    if (pos > R.LAST) return [R.LAST, R.MAKKAH];
     let a = Math.max(1, pos - 1), b = Math.min(R.MAKKAH, Math.max(1, pos) + 6);
     const z = Math.min(ZOOM, zoomFor(a, b));
     while (b < Math.min(R.MAKKAH, pos + 17) && zoomFor(a, b + 1) >= z) b++;
@@ -266,6 +269,7 @@
     return [a, b];
   }
   function aim(pos) {
+    if (pos > R.LAST) return setCamera(R.LAST, R.MAKKAH);
     const a = Math.max(1, pos - 1), b = Math.min(R.MAKKAH, Math.max(1, pos) + 6);
     if (L && !L.only && L.from <= a && L.to >= b && L.K >= Math.min(ZOOM, zoomFor(a, b)) * 0.97) return;
     setCamera(...range(pos));
@@ -394,7 +398,7 @@
       const tip = !pos ? 'A 1 gives the Global Travel Visa. Or just say you got it.'
         : d.stuck ? story(pos, t)
         : pos < R.DELHI ? 'Kadina Phase: only real rolls until Delhi.'
-        : pos >= R.LAST ? 'No more lies now. ' + goal(pos)
+        : pos >= R.LAST ? 'No lying from here. ' + goal(pos)
         : 'A secret roll. Then ' + nm(t) + ' may say any number.';
       const again = S.rolls > (S.phase === 'roll' ? 0 : 1);          // a 6, or honest and called: one more roll
       return { title: again ? 'First Class!' : their(t) + ' turn', tone: again ? 'gold' : '', pic: scene(t, pos), name: d.stuck ? 'Stuck in ' + R.stops[pos].name : again ? nm(t) + ' rolls again' : place(pos), text: tip,
@@ -420,7 +424,7 @@
     return S.events.slice(Math.max(0, i));
   }
   // Between two rolls: a ticket that tells what just happened. It stays until the next player taps the dice.
-  const TOP = ['win', 'jump', 'trap', 'rest', 'voted', 'cancel', 'stuck', 'tooFar', 'visa', 'moved', 'stay', 'order'];
+  const TOP = ['win', 'arriving', 'jump', 'trap', 'rest', 'voted', 'cancel', 'stuck', 'tooFar', 'visa', 'moved', 'stay', 'order'];
   function recap() {
     const list = lastTurn(), t = S.turn, bot = P(t) && P(t).bot;
     const top = TOP.map(k => list.find(e => e.type === k && (k !== 'voted' || e.enough))).find(Boolean); if (!top) return null;
@@ -441,6 +445,7 @@
       else if (e.type === 'jump') lines.push((e.to > e.from ? 'Up to ' : 'Back to ') + place(e.to) + '.');
       else if (e.type === 'trap') lines.push('Only ' + R.exits[e.at].map(dice).join(' ') + ' gets ' + who + ' out.');
       else if (e.type === 'rest') lines.push(who + ' misses 1 turn.');
+      else if (e.type === 'arriving') lines.push('No lying from here, only real rolls. ' + goal(e.at));
       else if (e.type === 'stuck') lines.push('Still stuck in ' + R.stops[D[e.p].pos].name + '.');
       else if (e.type === 'tooFar') lines.push(dice(e.n) + ' is too far. Makkah needs the exact number.');
       else if (e.type === 'penalty') lines.push('Back ' + e.lost + (e.lost > 1 ? ' stops' : ' stop') + ' to ' + (e.to ? place(e.to) : 'the visa line') + (e.stuck ? ', and stuck there.' : '.'));
@@ -475,7 +480,8 @@
       case 'wrong': return { title: 'Wrong call!', tone: 'bad', pic: crowd(e.callers), name: names(e.callers), text: 'A long talk with the police. ' + (e.callers.length > 1 ? 'They miss' : nm(e.callers[0]) + ' misses') + ' ' + count(e.turns) + '.' };
       case 'visa': return { title: 'Visa!', tone: e.stamp ? 'gold' : '', pic: scene(id, 1), name: who + ' is in Dhaka', text: e.stamp ? 'A real visa, with a stamp. Nobody can call it fake.' : 'Real or fake? Nobody knows.' };
       case 'stamped': return { title: 'Real visa', tone: 'gold', pic: scene(id, pos), name: who + ' is safe', text: 'Delhi stamps the visa. It is real forever now.' };
-      case 'moved': return { title: who + ' moves', pic: scene(id, e.to), name: place(e.to), text: e.to >= R.LAST && e.to < R.MAKKAH ? goal(e.to) : '' };
+      case 'moved': return { title: who + ' moves', pic: scene(id, e.to), name: place(e.to), text: '' };
+      case 'arriving': return { title: 'Arriving in Makkah', tone: 'gold', pic: scene(id, e.at), name: 'No lying from here', text: 'Only real rolls now. ' + goal(e.at) };
       case 'jump': return { title: e.to > e.from ? 'Lucky!' : 'Oh no!', tone: e.to > e.from ? 'good' : 'bad', pic: scene(id, e.from), name: R.stops[e.from].name, text: story(e.from, id), foot: '<div class="row ' + (e.to > e.from ? 'good' : 'bad') + '">' + A.icon(e.to > e.from ? 'ladder' : 'down', 50) + '<span class="big">to ' + place(e.to) + '</span></div>' };
       case 'trap': return { title: 'Stuck!', tone: 'bad', pic: scene(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: needs(e.at) };
       case 'rest': return { title: 'A short stop', tone: 'bad', pic: scene(id, e.at), name: R.stops[e.at].name, text: story(e.at, id), foot: line2('Misses 1 turn') };
@@ -517,6 +523,7 @@
     if (S.phase === 'reward') return '<div class="votes"><div class="sirens"><b>Prize time</b></div>' + group('Choosing…', S.reward.choosing, 'mute') + group('Done', S.reward.callers.filter(id => !S.reward.choosing.includes(id)), '') + '</div>';
     const ahead = [];
     for (let n = focusPos() + 1; n <= R.MAKKAH && ahead.length < 4; n++) if (R.special[n]) ahead.push(n);
+    if (!ahead.length && focusPos() < R.MAKKAH) return '<div class="ahead"><h3>Road ahead</h3><div class="stop"><i style="background:' + GOOD + '">' + R.MAKKAH + '</i><span>Makkah</span><b>' + (R.MAKKAH - focusPos()) + ' to go</b></div></div>';
     return '<div class="ahead"><h3>Road ahead</h3>' + ahead.map(n => {
       const s = R.special[n], c = tone(n);
       return '<div class="stop"><i style="background:' + c + '">' + n + '</i><span>' + esc(R.stops[n].name) + '</span>' +
@@ -619,6 +626,7 @@
       if (e.type === 'moved' && e.p === focus) reveal([e.from, e.to]);
       else if (e.type === 'jump') reveal([e.from, e.to]);
       else if ((e.type === 'penalty' || e.type === 'cancel') && e.to) reveal([e.to]);
+      else if (e.type === 'arriving') aim(e.at);
     }
     if (S.phase !== 'lobby') draw();
   }

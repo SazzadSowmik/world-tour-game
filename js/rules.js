@@ -17,7 +17,7 @@
   // Seconds the host screen needs to show each thing that happens
   const SHOW = { packed: 0, tie: 2, order: 4, rolled: 1.5, stay: 1.5, claim: 1, said: 1, voted: 3.5, visa: 2, stamped: 2,
     moved: 2, jump: 5, trap: 5, rest: 4, stuck: 2.5, tooFar: 2.5, jailed: 4, penalty: 3, cancel: 4, wrong: 2,
-    missed: 1.5, freed: 2, extraTry: 1.5, bonus: 2, win: 6, playOn: 2 };
+    missed: 1.5, freed: 2, extraTry: 1.5, arriving: 4, bonus: 2, win: 6, playOn: 2 };
   const MAX_ROLLS = 3, MAX_PLAYERS = 16, PAUSE_LIMIT = 5 * 60000;
 
   // How many players must call 999 before the police come
@@ -244,6 +244,8 @@
       if (jump) {                                         // ladder or jump back
         p.pos = jump; ev('jump', { p: p.id, from: to, to: jump });
         if (trapped(p)) ev('trap', { p: p.id, at: jump });
+      } else if (from < R.LAST && to >= R.LAST) {         // the last stops before Makkah: no lying from here
+        ev('arriving', { p: p.id, at: to });
       } else if (exit) {
         if (trapped(p)) ev('trap', { p: p.id, at: to });
         else { p.miss += R.special[to].rest || 1; ev('rest', { p: p.id, at: to }); }

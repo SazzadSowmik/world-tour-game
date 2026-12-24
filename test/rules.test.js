@@ -208,7 +208,9 @@ const tests = {
     assert.strictEqual(P(h, 0).pos, E); assert.strictEqual(h.G.phase, 'over'); assert.deepStrictEqual(h.G.ranking, ['p0', 'p1']);
     const k = mk(2, [3, 3, 1]); set(k, 0, { pos: E - 1, visa: 'proven' }); roll(k, 0); assert.strictEqual(P(k, 0).pos, E - 1, 'from Madinah only a 1');
     line(k, 1, 'stay'); roll(k, 0); assert.strictEqual(k.G.phase, 'over');
-    assert.strictEqual(Route.LAST, E - 7); 
+    assert.strictEqual(Route.LAST, E - 7);
+    const q = mk(2, [3]); set(q, 0, { pos: Route.LAST - 1, visa: 'proven' }); say(q, 0, 3); vote(q);
+    assert.deepStrictEqual([P(q, 0).pos, last(q, 'arriving').at], [Route.LAST + 2, Route.LAST + 2]); assert.strictEqual(last(k, 'arriving'), undefined, 'only once, when you get there');
     const m = mk(2, [2]); set(m, 0, { pos: E - 8, visa: 'proven' }); roll(m, 0); assert.strictEqual(m.G.phase, 'choose', 'before that you may still lie, but no number reaches Madinah');
   },
   'reward: up to 6 stops, never past Delhi or into the last stops, nothing when stuck or in jail'() {

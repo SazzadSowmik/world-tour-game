@@ -75,7 +75,7 @@
     if (v.phase === 'roll' && mine) {
       if (me.stuck) return { kind: 'roll', timed: true, html: ticket(who(me, 1) + mid(h('Stuck in ' + R.stops[me.pos].name), rollBtn('Roll the dice'), say('Tap to roll')), leave(me.pos)) };
       if (v.rolls > 0) return { kind: 'roll', timed: true, html: ticket(who(me, 1) + mid(h('First Class!'), rollBtn('Roll the dice again')), fact('Roll again')) };
-      return { kind: 'roll', timed: true, html: ticket(who(me, 1) + mid(rollBtn('Roll the dice')), fact('Tap to roll')) };
+      return { kind: 'roll', timed: true, html: ticket(who(me, 1) + mid(me.zone === 'end' ? say('No lying from here') : '', rollBtn('Roll the dice')), fact('Tap to roll')) };
     }
     if (v.phase === 'choose' && mine && v.real) {
       if (me.pos === 0) return { kind: 'choose', timed: true, html: ticket(who(me, 1) + mid(say('You rolled'), big(v.real)),

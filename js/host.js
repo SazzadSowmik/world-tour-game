@@ -38,6 +38,10 @@
     if (s && s.state && Date.now() - s.saved < 12 * 3600e3) {         // go on with the saved game
       code = s.code; seats = s.seats || {}; nextId = s.nextId || 0;
       game = Rules.load(s.state);
+      if (s.stops !== R.MAKKAH) {                                      // the road has other stops now: same friends, new trip
+        const old = game.G.players.filter(p => !p.gone); game = Rules.create();
+        old.forEach(p => game.join(p.id, p.name, p.animal, p.bot));
+      }
       const G = game.G, shift = clock() - s.at;                        // the time stood still while the page was closed
       if (!G.secs) G.events = [];                                      // saved by an older version: its news looks different
       if (G.deadline) G.deadline += shift;
@@ -47,7 +51,7 @@
     bots = Bots.create(game, { think });
   }
   function save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ code, seats, nextId, at: clock(), saved: Date.now(), state: game.save() })); } catch (e) { /* storage is off */ }
+    try { localStorage.setItem(SAVE, JSON.stringify({ code, seats, nextId, stops: R.MAKKAH, at: clock(), saved: Date.now(), state: game.save() })); } catch (e) { /* storage is off */ }
   }
   const freeAnimals = () => A.names.filter(n => !game.G.players.some(p => p.animal === n));
 
@@ -101,13 +105,6 @@
   const tone = n => { const s = R.special[n]; return s ? (s.to > n ? GOOD : RED) : n === R.DELHI ? GOLD : '#ffffff'; };
   const place = n => (n ? n + ' ' + R.stops[n].name : 'Visa line');
 
-  // Things to see on the way: [picture, width, longitude, latitude]
-  const PLACES = [['rickshaw', 80, 92.5, 25.6], ['taj', 104, 80.5, 26.4], ['charminar', 56, 79.5, 16.4], ['minar', 46, 72.6, 33], ['peaks', 150, 86, 30.5],
-    ['lighthouse', 36, 81.6, 6.4], ['palm', 48, 72, 2], ['pagoda', 62, 95, 19], ['kangaroo', 96, 133, -25], ['bridge', 110, 152, -31], ['wall', 170, 111, 40.5],
-    ['peaks', 130, 9, 46.4], ['dunes', 190, 4, 24.5], ['sun', 76, 14, 28], ['goattree', 84, -8.5, 32.5], ['python', 96, -14.5, 14.5], ['jollof', 70, -1, 8],
-    ['pyramids', 120, 29.5, 28.5], ['palm', 48, -79, 21], ['ship', 120, 66, 13], ['ship', 110, 88, 8], ['ship', 120, 100, -20], ['ship', 110, 140, 22],
-    ['ship', 120, -42, 32], ['ship', 110, -28, -20], ['ship', 110, 62, -26], ['ship', 110, -100, 5], ['ship', 110, 160, 45]];
-
   const FIT = [612, 78, 1438, 862], FREE = [548, 6, 1508, 934];       // where the road goes; the tickets cover the rest
   const SR = 20, FONT = 23, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const hit = (b, list) => list.reduce((s, c) => s + Math.max(0, Math.min(b[2], c[2]) - Math.max(b[0], c[0])) * Math.max(0, Math.min(b[3], c[3]) - Math.max(b[1], c[1])), 0);
@@ -126,16 +123,24 @@
     return { w, svg: box(w, RED) + '<g color="#ffffff" transform="translate(6 5) scale(0.95)">' + A.ICON.lock + '</g>' + s.exit.map((e, i) => at2(33 + i * 31, 3.5, 0.26, A.dieShapes(e, '#ffffff', RED))).join('') };
   }
 
+  // The zoom is about the same everywhere. ZOOM is what we want, MAX is the closest.
+  const ZOOM = 3.2, MAX = 4;
+  const zoomFor = (from, to) => {
+    const x = BX.slice(from, to + 1), y = BY.slice(from, to + 1);
+    return Math.min(MAX, (FIT[2] - FIT[0]) / Math.max(1, Math.max(...x) - Math.min(...x)), (FIT[3] - FIT[1]) / Math.max(1, Math.max(...y) - Math.min(...y)));
+  };
+
   // One camera for a part of the road: fits the stops from..to on the screen, pushes them apart,
   // and finds free places for the names, the signs and the pictures.
-  function layout(from, to) {
+  // With `only` (a jump, for example) it shows just these stops, and the others are small dots.
+  function layout(from, to, only) {
     let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
-    for (let n = from; n <= to; n++) { a = Math.min(a, BX[n]); b = Math.max(b, BX[n]); c = Math.min(c, BY[n]); d = Math.max(d, BY[n]); }
-    const K = Math.min((FIT[2] - FIT[0]) / Math.max(b - a, 60), (FIT[3] - FIT[1]) / Math.max(d - c, 60), 4);
+    for (let n = from; n <= to; n++) if (!only || only.includes(n)) { a = Math.min(a, BX[n]); b = Math.max(b, BX[n]); c = Math.min(c, BY[n]); d = Math.max(d, BY[n]); }
+    const K = Math.min((FIT[2] - FIT[0]) / Math.max(b - a, 60), (FIT[3] - FIT[1]) / Math.max(d - c, 60), MAX);
     const X0 = (a + b) / 2 - (FIT[0] + FIT[2]) / 2 / K, Y0 = (c + d) / 2 - (FIT[1] + FIT[3]) / 2 / K;
     const sx = x => (x - X0) * K, sy = y => (y - Y0) * K, P = [], at = {};
     for (let n = 1; n <= R.MAKKAH; n++) {
-      const X = sx(BX[n]), Y = sy(BY[n]), near = n >= from && n <= to;
+      const X = sx(BX[n]), Y = sy(BY[n]), near = only ? only.includes(n) : n >= from && n <= to;
       if (near || (X > -20 && X < 1940 && Y > -20 && Y < 960)) P.push(at[n] = { no: n, X, Y, tx: X, ty: Y, near, name: R.stops[n].name });
     }
     const N = P.filter(s => s.near), gap = SR * 2 + 22;
@@ -173,9 +178,19 @@
       if (tag) names += at2(z.under ? x : x + tw + 4, z.under ? y + 33 : y + 1, 1, tag.svg);
     });
 
+    // small names for the other cities in view, where there is room
+    let around = '';
+    for (const s of P) {
+      if (only || s.near || s.X < FREE[0] || s.X > FREE[2] || s.Y < FREE[1] || s.Y > FREE[3]) continue;
+      const w = s.name.length * 9.4 + 4, h = 20;
+      const z = [[13, -h / 2], [-13 - w, -h / 2], [-w / 2, 12], [-w / 2, -12 - h]].map(([x, y]) => [s.X + x, s.Y + y, s.X + x + w, s.Y + y + h]).find(bb => !hit(bb, box) && !cross(bb) && !outside(bb));
+      if (!z) continue;
+      box.push(z); around += '<text class="halo" x="' + (z[0] + 2).toFixed(0) + '" y="' + (z[1] + 16).toFixed(0) + '" font-size="17" fill="' + MUTE + '">' + esc(s.name) + '</text>';
+    }
+
     // pictures of places, where there is room
     let art = '';
-    const size = Math.min(1.25, Math.max(0.7, K / 1.8));
+    const size = Math.min(1.3, Math.max(0.6, K / 2.7));
     for (const [name, w0, lon, lat] of PLACES) {
       const X = sx(px(lon)), Y = sy(py(lat)), w = w0 * size, h = w * A.PICS[name][1] / A.PICS[name][0];
       if (X < FREE[0] - 30 || X > FREE[2] + 30 || Y < -30 || Y > 970) continue;
@@ -203,7 +218,7 @@
       const [l, r] = at[5].X < at[6].X ? [at[5], at[6]] : [at[6], at[5]];
       kadina = '<text class="halo" transform="translate(' + ((l.X + r.X) / 2).toFixed(0) + ' ' + ((l.Y + r.Y) / 2).toFixed(0) + ') rotate(' + (Math.atan2(r.Y - l.Y, r.X - l.X) * 180 / Math.PI).toFixed(1) + ')" y="-12" text-anchor="middle" font-size="15" fill="' + MUTE + '">Kadina Phase</text>';
     }
-    return { from, to, K, X0, Y0, at, G, hard, soft, cross, seg, names, art, dots, stops, kadina };
+    return { from, to, only, K, X0, Y0, at, G, hard, soft, cross, seg, names: around + names, art, dots, stops, kadina };
   }
 
   // A ladder (green) or a jump back (red) between two stops
@@ -222,11 +237,11 @@
   }
 
   let L = null, moving = 0, lit = null;               // the camera now, a camera move in progress, a jump to light up
-  function setCamera(from, to) {
+  function setCamera(from, to, only) {
     from = Math.max(1, from); to = Math.min(R.MAKKAH, to);
-    if (L && L.from === from && L.to === to) return;
+    if (L && L.from === from && L.to === to && String(L.only) === String(only)) return;
     const first = !L;
-    L = layout(from, to);
+    L = layout(from, to, only);
     const land = $('land');
     land.style.setProperty('--k', L.K);
     land.style.transform = 'translate(' + (-L.X0 * L.K).toFixed(1) + 'px,' + (-L.Y0 * L.K).toFixed(1) + 'px) scale(' + L.K.toFixed(4) + ')';
@@ -241,18 +256,27 @@
     L = null; clearTimeout(moving); moving = 0;
     $('land').style.setProperty('--k', 1.23); $('land').style.transform = 'translate(-176px,0px) scale(1.23)';
   }
-  const range = pos => (pos ? [pos - 6, pos + 17] : [1, 18]);       // 17 is the farthest move in one turn: 6 + 6 + 5
-  function aim(pos) {
-    const [a, b] = range(pos);
-    if (L && L.from <= Math.max(1, pos - 1) && L.to >= Math.min(R.MAKKAH, b) && L.to - L.from <= 28) return;
-    setCamera(a, b);
+  // Always 1 stop back and the next 6 (one roll). Then as many more as fit without zooming out:
+  // up to 17 ahead, the farthest move in one turn (6 + 6 + 5).
+  function range(pos) {
+    let a = Math.max(1, pos - 1), b = Math.min(R.MAKKAH, Math.max(1, pos) + 6);
+    const z = Math.min(ZOOM, zoomFor(a, b));
+    while (b < Math.min(R.MAKKAH, pos + 17) && zoomFor(a, b + 1) >= z) b++;
+    while (a > Math.max(1, pos - 3) && zoomFor(a - 1, b) >= z) a--;
+    return [a, b];
   }
-  // Make sure these stops are on the screen
+  function aim(pos) {
+    const a = Math.max(1, pos - 1), b = Math.min(R.MAKKAH, Math.max(1, pos) + 6);
+    if (L && !L.only && L.from <= a && L.to >= b && L.K >= Math.min(ZOOM, zoomFor(a, b)) * 0.97) return;
+    setCamera(...range(pos));
+  }
+  // Make sure these stops are on the screen. For a long jump the camera goes far away for a moment.
   function reveal(list) {
     list = list.filter(n => n >= 1);
     if (!list.length || list.every(n => L.at[n] && L.at[n].near)) return;
     const lo = Math.min(...list), hi = Math.max(...list);
-    if (hi - lo <= 20) setCamera(lo - 3, hi + 4); else setCamera(...range(list[list.length - 1]));
+    if (hi - lo <= 7) setCamera(...range(lo));
+    else setCamera(lo, hi, list.flatMap(n => [n - 1, n, n + 1]).filter((n, i, a) => n >= 1 && n <= R.MAKKAH && a.indexOf(n) === i));
   }
 
   function drawLand() {
@@ -320,12 +344,11 @@
   /* pictures for the left ticket, all in a 394 x 326 frame */
   const frame = (inner, bg) => '<svg viewBox="0 0 394 326" aria-hidden="true"><rect width="394" height="326" rx="14" fill="' + (bg || '#e8edf0') + '"/>' + inner + '</svg>';
   const beast = (id, x, y, size) => { const p = P(id); return p ? at2(x, y, size / 106, A.pieces(p.animal)) : ''; };
-  const VIEWS = { 1: 'rickshaw', 3: 'charminar', 6: 'taj', 9: 'minar', 12: 'palm', 13: 'lighthouse', 15: 'pagoda', 26: 'kangaroo', 28: 'bridge', 44: 'wall', 73: 'peaks', 97: 'palm', 120: 'goattree', 121: 'dunes', 124: 'python', 126: 'jollof', 145: 'pyramids' };
   function scene(id, pos) {                            // the player at a place
     const hill = '<path d="M0 236Q130 196 394 242V312a14 14 0 0 1-14 14H14a14 14 0 0 1-14-14Z" fill="#a5cfa6"/>';
     if (!pos) return frame('<path d="M0 250H394V312a14 14 0 0 1-14 14H14a14 14 0 0 1-14-14Z" fill="#cfd6da"/><rect x="232" y="96" width="136" height="170" rx="6" fill="#ffffff"/><rect x="220" y="76" width="160" height="34" rx="6" fill="' + INK + '"/>' +
       '<text x="300" y="101" text-anchor="middle" font-size="22" font-weight="700" fill="#ffffff">VISA</text><rect x="256" y="140" width="88" height="62" rx="4" fill="#dfe5e9"/><rect x="232" y="216" width="136" height="10" fill="#cfd6da"/>' + beast(id, 18, 96, 196));
-    const v = VIEWS[pos], pic = v ? A.PICS[v] : null, k = pic ? Math.min(176 / pic[0], 210 / pic[1]) : 0;
+    const v = VIEWS[R.stops[pos].name], pic = v ? A.PICS[v] : null, k = pic ? Math.min(176 / pic[0], 210 / pic[1]) : 0;
     return frame(hill + (pic ? at2(376 - pic[0] * k, 292 - pic[1] * k, k, A.pic(v)) : '') + beast(id, pic ? 14 : 86, 92, pic ? 200 : 216), '#d9e8ef');
   }
   const says = (id, n, bg) => frame(beast(id, 10, 70, 186) + '<path d="M196 163l22-17v34z" fill="' + (bg || INK) + '"/>' + at2(212, 77, 1.72, A.dieShapes(n, bg || INK, '#ffffff')), '#ffffff');
@@ -618,7 +641,7 @@
     '<path d="M26 0H980A20 20 0 0 0 1020 0H1474Q1500 0 1500 26V794Q1500 820 1474 820H1020A20 20 0 0 0 980 820H26Q0 820 0 794V26Q0 0 26 0Z" fill="#ffffff"/><path d="M1000 36V784" stroke="#b4babf" stroke-width="3" stroke-dasharray="10 9"/></svg>';
   function drawLobby() {
     const n = S.players.length;
-    put($('lobby'), '<div class="sheet">' + SHEET + '<div class="left"><p class="eyebrow">Dhaka to Makkah · 150 stops · 2 to 16 players</p><h1>World Tour</h1>' +
+    put($('lobby'), '<div class="sheet">' + SHEET + '<div class="left"><p class="eyebrow">Dhaka to Makkah · ' + R.MAKKAH + ' stops · 2 to 16 players</p><h1>World Tour</h1>' +
       '<p class="lead">Roll in secret. Say any number you like. Friends who call your lie send you back.</p><div class="seats">' +
       (n ? S.players.map(p => '<div class="seat">' + A.animal(p.animal, 92) + '<b>' + esc(p.name) + '</b>' + (p.bot ? '<span>robot</span>' : '') + '<button data-do="out" data-id="' + p.id + '" aria-label="Take ' + esc(p.name) + ' out">×</button></div>').join('')
         : '<p class="empty">Nobody is here yet. Friends join with the link or the QR code.</p>') +

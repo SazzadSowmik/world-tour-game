@@ -1,7 +1,7 @@
 # World Tour
 
 A party game for 2 to 16 friends. One big screen shows the map. Every player uses a phone.
-The road goes from Dhaka to Makkah, 150 stops. You roll in secret and say any number you like.
+The road goes from Dhaka to Makkah, 200 stops. You roll in secret and say any number you like.
 Friends who catch your lie send you back.
 
 **Play: https://sazzadsowmik.github.io/world-tour-game/** (open it on the laptop, then send the invitation link)
@@ -24,7 +24,7 @@ open it again. The game, the link and the players are still there.
 
 There is nothing to build and nothing to install. It is only files.
 
-After a change, raise the number in `?v=3` in `index.html` and `play.html`, so browsers do not mix old and new files.
+After a change, raise the number in `?v=4` in `index.html` and `play.html`, so browsers do not mix old and new files.
 
 ## Phones on any network (the connection helper)
 
@@ -63,12 +63,13 @@ python3 -m http.server 8000 --bind localhost
 | --- | --- |
 | `index.html` | the host screen |
 | `play.html` | the phone page (the invitation link opens it) |
-| `js/route.js` | the 150 stops, the special stops and their stories. **Change a story here.** |
+| `js/route.js` | the 200 stops, the special stops and their stories. **Change a story here.** |
 | `js/rules.js` | all the rules of the game |
 | `js/bots.js` | robot players |
 | `js/host.js` | the host screen: map, tickets, lobby |
 | `js/phone.js` | the phone screens |
 | `js/net.js` | the connection between phones and host |
+| `js/places.js` | the landmarks, and where they stand on the map |
 | `js/art.js`, `js/map.js` | the drawings and the world map (made by scripts, do not edit by hand) |
 | `css/app.css` | how everything looks |
 | `tools/host-link.js` | prints the private host link from `.env` |

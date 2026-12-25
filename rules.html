@@ -9,11 +9,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/alegreya-sc.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/book.css?v=10">
+<link rel="stylesheet" href="css/book.css?v=11">
 </head>
 <body>
 <!-- The rulebook, an open book with two pages side by side. The words are here.
-     js/book.js adds the pictures, js/turn.js turns the pages. On a phone the pages are one below the other.
+     js/book.js adds the pictures, js/turn.js turns the pages, js/deck.js deals the city cards. On a phone the pages are one below the other.
      Every <section class="page"> is one page: the first is the cover, then left, right, left, right. A <div class="sheet"> is what you see at once, and one sheet of paper.
      data-rule="…" marks a number that comes from the rules. test/rules.test.js checks that the book and the game say the same. -->
 <div class="desk" data-pic="desk"></div>
@@ -29,6 +29,8 @@
     </div>
   </section>
   </div>
+
+  <button class="deck" data-deck title="City cards"><span class="pile" data-pile></span><span class="word"><b>City cards</b><span>Open the deck</span></span></button>
 
   <div class="sheet">
   <section class="page" id="contents" data-name="Contents">
@@ -182,7 +184,7 @@
     <div class="tip pic"><div data-scene="Tamanrasset"></div><p>Tamanrasset, in the Sahara, needs two 6s.</p></div>
     <h3><b data-rule="rest">5</b> cities: a short stop</h3>
     <p>You miss 1 turn. Then you go on.</p>
-    <p class="links"><a class="btn" href="cards.html"><span>See all <b data-rule="cards">29</b> city cards</span></a></p>
+    <p class="links"><a class="btn" href="#cards" data-deck><span>See all <b data-rule="cards">29</b> city cards</span></a></p>
   </section>
 
   <section class="page" id="cities" data-chapter="7" data-name="Cities where you get stuck">
@@ -227,7 +229,7 @@
       <div><dt>Late?</dt><dd>You can join any time. You start in the visa line.</dd></div>
       <div><dt>Looking ahead</dt><dd>The host screen always shows the next red and green stops. Look there before you say a number.</dd></div>
     </dl>
-    <p class="links"><a class="btn red" href="./">Open the game</a><a class="btn" href="cards.html">City cards</a><button class="btn" data-print>Print the rulebook</button></p>
+    <p class="links"><a class="btn red" href="./">Open the game</a><a class="btn" href="#cards" data-deck>City cards</a><button class="btn" data-print>Print the rulebook</button></p>
   </section>
   </div>
 </main>
@@ -238,14 +240,33 @@
   <a href="#contents" title="Contents" aria-label="Contents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1M10 6h10M4 12h1M10 12h10M4 18h1M10 18h10"/></svg></a>
 </nav>
 
-<script src="js/route.js?v=10"></script>
-<script src="js/art.js?v=10"></script>
-<script src="js/places.js?v=10"></script>
-<script src="js/stories.js?v=10"></script>
-<script src="js/map.js?v=10"></script>
-<script src="js/flags.js?v=10"></script>
-<script src="js/cards.js?v=10"></script>
-<script src="js/book.js?v=10"></script>
-<script src="js/turn.js?v=10"></script>
+<!-- The city cards, on the table. The words are in js/cards.js, the dice in js/route.js, the pictures in js/stories.js. -->
+<section class="table" id="cards" role="dialog" aria-modal="true" aria-label="City cards" tabindex="-1" hidden>
+  <header>
+    <div>
+      <h2>City cards</h2>
+      <p>You can get stuck in <span data-rule="cards">29</span> cities. Did you land on one? Read your card out loud. The bottom part says how you get out.</p>
+    </div>
+    <p class="links"><button class="btn" data-print>Print the cards</button><button class="btn red" data-close>Back to the rulebook</button></p>
+  </header>
+  <div class="cards"></div>
+  <div class="held" hidden>
+    <div class="place"></div>
+    <button data-step="-1" aria-label="Card before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <button data-put aria-label="Put the card back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <button data-step="1" aria-label="Next card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+  </div>
+</section>
+
+<script src="js/route.js?v=11"></script>
+<script src="js/art.js?v=11"></script>
+<script src="js/places.js?v=11"></script>
+<script src="js/stories.js?v=11"></script>
+<script src="js/map.js?v=11"></script>
+<script src="js/flags.js?v=11"></script>
+<script src="js/cards.js?v=11"></script>
+<script src="js/book.js?v=11"></script>
+<script src="js/turn.js?v=11"></script>
+<script src="js/deck.js?v=11"></script>
 </body>
 </html>

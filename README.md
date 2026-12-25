@@ -6,7 +6,7 @@ Friends who catch your lie send you back.
 
 **Play: https://sazzadsowmik.github.io/world-tour-game/** (open it on the laptop, then send the invitation link)
 
-New here? Read the [rulebook](https://sazzadsowmik.github.io/world-tour-game/rules.html), or look at the [city cards](https://sazzadsowmik.github.io/world-tour-game/cards.html). Both can be printed.
+New here? Read the [rulebook](https://sazzadsowmik.github.io/world-tour-game/rules.html). The [city cards](https://sazzadsowmik.github.io/world-tour-game/rules.html#cards) are a deck next to the book. Both can be printed.
 
 ## How to play it with friends
 
@@ -26,7 +26,7 @@ open it again. The game, the link and the players are still there.
 
 There is nothing to build and nothing to install. It is only files.
 
-After a change, raise the number in `?v=10` in the four `.html` files, so browsers do not mix old and new files.
+After a change, raise the number in `?v=11` in `index.html`, `play.html` and `rules.html`, so browsers do not mix old and new files.
 
 ## Phones on any network (the connection helper)
 
@@ -65,8 +65,8 @@ python3 -m http.server 8000 --bind localhost
 | --- | --- |
 | `index.html` | the host screen |
 | `play.html` | the phone page (the invitation link opens it) |
-| `rules.html` | the rulebook: an open book, two pages side by side. **Change a rule text here.** |
-| `cards.html` | the cards of the 29 cities where players get stuck |
+| `rules.html` | the rulebook: an open book, two pages side by side, with the deck of city cards next to it. **Change a rule text here.** |
+| `cards.html` | only keeps the old link to the city cards alive |
 | `js/route.js` | the 200 stops, the special stops and their stories. **Change a story here.** |
 | `js/rules.js` | all the rules of the game |
 | `js/bots.js` | robot players |
@@ -77,13 +77,13 @@ python3 -m http.server 8000 --bind localhost
 | `js/cards.js` | the words on the city cards: the story and the objective. **Change a card here.** |
 | `js/book.js` | the pictures for the rulebook and the cards |
 | `js/turn.js` | turns the pages of the rulebook |
+| `js/deck.js` | deals the city cards and picks them up |
 | `js/flags.js` | the flags next to the city names |
 | `js/sound.js` | the sounds, made with code (no sound files) |
 | `js/places.js` | the landmarks, and where they stand on the map |
 | `js/art.js`, `js/map.js` | the drawings and the world map (made by scripts, do not edit by hand) |
 | `css/app.css` | how the game looks |
-| `css/book.css` | how the rulebook looks, also on paper |
-| `css/cards.css` | how the city cards look, also on paper |
+| `css/book.css` | how the rulebook and the city cards look, also on paper |
 | `tools/host-link.js` | prints the private host link from `.env` |
 | `test/` | checks for the rules: `node test/rules.test.js`, and robot games: `node test/sim.js` |
 | `vendor/` | two small libraries by other people: PeerJS and qrcode-generator (both MIT) |

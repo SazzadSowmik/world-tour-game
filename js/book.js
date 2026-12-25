@@ -1,5 +1,5 @@
-/* World Tour: the pictures for the rulebook (rules.html) and the city cards (cards.html).
-   The words are in those pages and in cards.js. This file only draws. */
+/* World Tour: the pictures for the rulebook and the city cards (rules.html).
+   The words are in rules.html and in cards.js. This file only draws. */
 (function () {
   'use strict';
   const R = Route, A = Art, M = window.WorldMap, INK = '#15171a', RED = '#cf2f16', GOOD = '#17803f', GOLD = '#efb92f', MUTE = '#555c63', SEA = '#93c3d8';
@@ -124,8 +124,16 @@
       '<div class="goal"><p><span>Objective</span>' + goal + '</p><div class="out">' + (dice || '<span class="lock">' + A.icon('lock', 44) + '</span>') + '<p>' + out + '</p></div></div></article>';
   }
 
-  /* ---------- the things on the pages ---------- */
   const SC = "'Alegreya SC', Alegreya, serif";
+  // The back of a city card: green leather with a gold compass, the same as the cover of the book
+  function back() {
+    const word = '<text x="100" y="62" font-size="25" font-weight="800" fill="#e3bb5c" text-anchor="middle" style="font-family:' + SC + '">World Tour</text>';
+    return '<svg viewBox="0 0 200 310" aria-hidden="true"><rect width="200" height="310" rx="11" fill="#f4e8cc"/><rect x="8" y="8" width="184" height="294" rx="6" fill="#123b31"/><path d="M32 18H168a14 14 0 0 0 14 14V278a14 14 0 0 0-14 14H32a14 14 0 0 0-14-14V32a14 14 0 0 0 14-14Z" fill="none" stroke="#e3bb5c" stroke-width="2.4"/>' +
+      at(100, 155, 0.78, rose('#c9993c', '#17443a')) + '<g fill="none" stroke="#e3bb5c"><circle cx="100" cy="155" r="58" stroke-width="2"/><circle cx="100" cy="155" r="51" stroke-width="5" stroke-dasharray="1.6 7.3"/></g>' + word + '<g transform="rotate(180 100 155)">' + word + '</g></svg>';
+  }
+  window.Book = { holds, card, back };
+
+  /* ---------- the things on the pages ---------- */
   // A postage stamp from a stop on the road. The value of the stamp is the number of the stop.
   function stamp(el) {
     const n = +el.dataset.stop, name = R.stops[n].name, [w, h] = A.PICS[el.dataset.art], k = Math.min(84 / w, 74 / h);
@@ -166,8 +174,9 @@
   all('.seal', seal);
   all('[data-toc]', toc);
   all('[data-scene]', scene);
+  all('[data-pile]', el => { el.innerHTML = '<span class="back">' + back() + '</span><span class="back">' + back() + '</span><span class="back">' + back() + '</span>'; });
   pages.forEach(foot);
   all('[data-jumps]', jumps);
-  all('[data-cards]', el => { el.innerHTML = (el.dataset.cards === 'all' ? holds : el.dataset.cards.split(',').map(R.at)).map(card).join(''); });
+  all('[data-cards]', el => { el.innerHTML = el.dataset.cards.split(',').map(R.at).map(card).join(''); });
   all('[data-print]', el => el.addEventListener('click', () => print()));
 })();

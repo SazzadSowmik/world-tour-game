@@ -49,7 +49,7 @@ h3.plain { color: var(--ink); }
 .list { padding-left: 1.3em; }
 .list li + li { margin-top: 0.25em; }
 .list li::marker { color: var(--red); font-weight: 800; }
-[data-pic] > svg, [data-scene] svg, .city .scene { width: 100%; height: auto; mix-blend-mode: multiply; filter: sepia(0.22) saturate(0.92); }
+[data-pic] > svg, [data-scene] svg, .hand .scene { width: 100%; height: auto; mix-blend-mode: multiply; filter: sepia(0.22) saturate(0.92); }
 .art.mid { width: 13.8em; margin-left: auto; margin-right: auto; }
 .art.wrap { float: right; width: 15.4em; margin: 0.2em -0.9em 0.7em 1em; }
 #start .art { width: 11.2em; }
@@ -147,22 +147,22 @@ h1 { font-size: 5em; line-height: 0.86; letter-spacing: -0.015em; color: #f0cf7c
 
 /* ---------- the cities: every city is a stat block, like a monster in a book of monsters ---------- */
 .hand { display: grid; gap: 0.85em; }
-.city { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); column-gap: 1.1em; align-items: start; padding: 0.5em 0.95em 0.5em 0.6em; font-size: 0.97em; background: var(--light); border: solid var(--ochre); border-width: 0.3em 0; box-shadow: 0 0.16em 0.55em rgba(60, 40, 10, 0.3); }
-.city h2 { display: flex; align-items: center; gap: 0.35em; padding: 0 0 0.1em; border-bottom-width: 0.07em; font-size: 1.55em; }
-.city h2 i { flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--red); color: var(--light); font: 800 0.72em/1 Alegreya, serif; }
-.city h2 .flag { width: 1.35em; height: auto; margin-left: auto; }
-.tale p { margin-top: 0.3em; line-height: 1.22; }
-.goal { display: contents; }
-.goal > p { grid-area: 2 / 2; align-self: center; line-height: 1.2; font-weight: 800; }
-.goal > p span { color: var(--red); }
-.goal > p span::after { content: ': '; }
-.out { grid-area: 2 / 1; display: flex; align-items: center; gap: 0.4em; margin: 0.35em -1em 0 0; }
-.out svg { flex: none; width: 1.8em; height: 1.8em; }
-.out p { line-height: 1.02; white-space: nowrap; }
-.out p b { display: block; color: var(--red); }
-.out p span { display: block; font-size: 0.82em; }
-.lock { flex: none; padding: 0.2em; border-radius: 0.25em; background: var(--red); color: var(--light); }
-.lock svg { width: 1.4em; height: 1.4em; }
+.hand .city { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); column-gap: 1.1em; align-items: start; padding: 0.5em 0.95em 0.5em 0.6em; font-size: 0.97em; background: var(--light); border: solid var(--ochre); border-width: 0.3em 0; box-shadow: 0 0.16em 0.55em rgba(60, 40, 10, 0.3); }
+.hand .city h2 { display: flex; align-items: center; gap: 0.35em; padding: 0 0 0.1em; border-bottom-width: 0.07em; font-size: 1.55em; }
+.hand .city h2 i { flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--red); color: var(--light); font: 800 0.72em/1 Alegreya, serif; }
+.hand .city h2 .flag { width: 1.35em; height: auto; margin-left: auto; }
+.hand .tale p { margin-top: 0.3em; line-height: 1.22; }
+.hand .goal { display: contents; }
+.hand .goal > p { grid-area: 2 / 2; align-self: center; line-height: 1.2; font-weight: 800; }
+.hand .goal > p span { color: var(--red); }
+.hand .goal > p span::after { content: ': '; }
+.hand .out { grid-area: 2 / 1; display: flex; align-items: center; gap: 0.4em; margin: 0.35em -1em 0 0; }
+.hand .out svg { flex: none; width: 1.8em; height: 1.8em; }
+.hand .out p { line-height: 1.02; white-space: nowrap; }
+.hand .out p b { display: block; color: var(--red); }
+.hand .out p span { display: block; font-size: 0.82em; }
+.hand .lock { flex: none; padding: 0.2em; border-radius: 0.25em; background: var(--red); color: var(--light); }
+.hand .lock svg { width: 1.4em; height: 1.4em; }
 #cities { padding-top: 1.9em; }
 
 /* ---------- the ladders and the jumps back ---------- */
@@ -197,6 +197,80 @@ dd { display: inline; }
 :focus-visible { outline: 3px solid #1b6f8c; outline-offset: 2px; }
 .turns { display: none; }
 
+/* ---------- the deck of city cards, next to the book ---------- */
+.deck { display: block; margin: 4px auto 22px; padding: 0; border: 0; background: none; color: #f7dd95; font: 800 19px/1.15 'Alegreya SC', Alegreya, serif; cursor: pointer; }
+.pile { position: relative; display: block; width: var(--dw, 124px); aspect-ratio: 20 / 31; margin: 0 auto; }
+.pile .back { position: absolute; inset: 0; border-radius: 6%; transform-origin: 50% 100%; transition: transform 0.25s; }
+.pile .back:nth-child(1) { transform: rotate(5deg); box-shadow: 0 2px 0 #c9b27c, 0 4px 0 #f4e8cc, 0 6px 0 #c9b27c, 0 8px 0 #f4e8cc, 0 14px 22px rgba(0, 0, 0, 0.6); }
+.pile .back:nth-child(2) { transform: rotate(1.5deg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.pile .back:nth-child(3) { transform: rotate(-2deg); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.deck:hover .back:nth-child(1), .deck:focus-visible .back:nth-child(1) { transform: rotate(var(--fan, 17deg)); }
+.deck:hover .back:nth-child(3), .deck:focus-visible .back:nth-child(3) { transform: rotate(calc(var(--fan, 17deg) * -0.75)); }
+.word { display: block; margin-top: 20px; }
+.word b { display: block; font-size: 1.3em; }
+.word span { font: 600 1em/1.2 Alegreya, serif; color: #f3dfae; }
+
+/* ---------- a card. 1cqw is one hundredth of the width of the card, so a card looks the same in every size ---------- */
+.playing { position: relative; width: var(--cw); aspect-ratio: 20 / 31; container-type: inline-size; perspective: 1400px; }
+.turner { position: absolute; inset: 0; transform-style: preserve-3d; }
+.turner > * { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 5.5cqw; overflow: hidden; box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5); }
+.turner > .back { transform: rotateY(180deg); }
+.back svg { width: 100%; height: 100%; }
+.front { color: var(--ink); border: 2.8cqw solid #6f1a0f; background: radial-gradient(ellipse at 30% 20%, #fdf7e6, transparent 60%), linear-gradient(160deg, #f6ebd0, #e6d2a2); }
+.front::after { content: ''; position: absolute; inset: 0; border: 0.8cqw solid #d8a94a; border-radius: 2.7cqw; pointer-events: none; }
+.playing .city { height: 100%; display: flex; flex-direction: column; padding: 3cqw 5cqw 4cqw; }
+.playing .tale { display: contents; }
+.playing h2 { order: 1; display: flex; align-items: center; gap: 2.4cqw; min-height: 13cqw; padding: 0 0 1.6cqw; border: 0; font-size: 8.2cqw; line-height: 0.95; }
+.playing h2 i { flex: none; width: 11cqw; height: 11cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--red); color: var(--light); font: 800 5.4cqw/1 Alegreya, serif; }
+.playing h2 .flag { flex: none; width: 10.5cqw; height: auto; margin-left: auto; }
+.playing .scene { order: 2; flex: none; width: 100%; height: auto; border: 0.9cqw solid #b98a2e; border-radius: 1.5cqw; }
+.playing .tale p { order: 3; margin-top: 2.8cqw; font-size: 5.7cqw; line-height: 1.22; }
+.playing .goal { order: 4; margin-top: auto; padding-top: 2.4cqw; border-top: 0.7cqw dashed #b98a2e; }
+.playing .goal > p { font-size: 5.7cqw; line-height: 1.18; font-weight: 800; }
+.playing .goal > p span { color: var(--red); }
+.playing .goal > p span::after { content: ': '; }
+.playing .out { display: flex; align-items: center; gap: 2.4cqw; margin-top: 2.4cqw; }
+.playing .out svg { flex: none; width: 12cqw; height: 12cqw; }
+.playing .out p { font-size: 5cqw; line-height: 1.1; }
+.playing .out b { display: block; color: var(--red); font-size: 1.35em; line-height: 1; }
+.playing .out p span { display: block; }
+.playing .lock { flex: none; padding: 1.4cqw; border-radius: 1.6cqw; background: var(--red); color: var(--light); }
+.playing .lock svg { width: 9.2cqw; height: 9.2cqw; }
+
+/* ---------- the table: the deck is open and all cards lie face up ---------- */
+.table { position: fixed; inset: 0; z-index: 20; overflow: hidden auto; overscroll-behavior: contain; color: #f7ecd0; background-color: #174436; outline: none;
+  background-image: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.12), transparent 60%), radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.45)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 .1 0 0 0 0 .07 0 0 0 .9 -.3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.table[hidden], .held[hidden] { display: none; }
+.table header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 18px 28px 6px; }
+.table header h2 { padding: 0; border: 0; color: #f0cf7c; font-size: 38px; }
+.table header p { max-width: 47em; font-size: 18px; line-height: 1.3; }
+.table .btn { min-height: 46px; font-size: 18px; }
+.cards { --gap: 10px; display: grid; grid-template-columns: repeat(auto-fill, var(--cw)); justify-content: center; gap: var(--gap); padding: 12px 20px 30px; }
+.cards .playing { rotate: var(--r); cursor: pointer; transition: translate 0.18s, rotate 0.18s; }
+.cards .playing.gone { visibility: hidden; }
+.held { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(6, 22, 18, 0.72); cursor: pointer; }
+.held .playing { --cw: min(100vw - 28px, (100vh - 110px) / 1.55, 480px); }
+.held button { position: absolute; width: 56px; height: 56px; padding: 0; border: 2px solid var(--foil); border-radius: 50%; background: var(--leather); color: #f7dd95; cursor: pointer; }
+.held button svg { width: 28px; height: 28px; margin: auto; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+body.dealt { overflow: hidden; }
+body:not(.dealt) .table { pointer-events: none; }
+@media screen {
+  /* a card on the table is small: only the picture, the name and the dice */
+  .cards .city { padding: 0 0 3cqw; align-items: center; }
+  .cards .scene { order: 0; border: 0; border-radius: 0; }
+  .cards h2 { flex: 1; min-height: 0; padding: 0 2cqw; font-size: 12.4cqw; line-height: 0.88; text-align: center; }
+  .cards h2 i { position: absolute; top: 2.6cqw; left: 2.6cqw; width: 19cqw; height: 19cqw; border: 1.2cqw solid var(--light); font-size: 9.6cqw; }
+  .cards h2 .flag { position: absolute; top: 3.6cqw; right: 3.6cqw; width: 17cqw; }
+  .cards .tale p, .cards .goal > p, .cards .out p span { display: none; }
+  .cards .goal { margin: 0; padding: 0; border: 0; }
+  .cards .out { margin: 0; gap: 3cqw; }
+  .cards .out svg { width: 21cqw; height: 21cqw; }
+  .cards .out p { font-size: 8.4cqw; }
+  .cards .lock svg { width: 17cqw; height: 17cqw; }
+}
+@media (hover: hover) { .cards .playing:hover { translate: 0 -7px; rotate: 0deg; z-index: 1; } }
+.cards .playing:focus-visible { outline: 3px solid #f7dd95; border-radius: 5.5%; }
+
 /* ---------- on a phone: one page below the other ---------- */
 @media screen and (max-width: 999.98px) {
   .book { max-width: 660px; margin: 0 auto; padding: 12px 10px 20px; }
@@ -209,7 +283,19 @@ dd { display: inline; }
   .btn { min-height: 48px; }
   .toc a { padding: 0.42em 0; }
 }
+@media screen and (max-width: 999.98px) {
+  .cards { --cw: 150px; }
+  .held { align-items: start; padding-top: 18px; }
+  .held button { bottom: 18px; }
+  .held [data-step="-1"] { left: calc(50% - 108px); }
+  .held [data-put] { left: calc(50% - 28px); }
+  .held [data-step="1"] { left: calc(50% + 52px); }
+}
 @media screen and (max-width: 560px) {
+  .cards { --gap: 8px; --cw: calc((100vw - 40px) / 3); padding: 10px 12px 30px; }
+  .table header { padding: 16px 14px 4px; }
+  .table .links { flex-wrap: nowrap; }
+  .table .btn { padding: 0.4em 0.7em 0.45em; font-size: 16px; }
   h2 { font-size: 2.05em; }
   .page.left .foot svg, .page.right .foot svg { display: none; }
   .foot { height: 3.4em; }
@@ -218,23 +304,24 @@ dd { display: inline; }
   .art.wrap { float: none; width: 15em; margin: 0.75em auto 0; }
   .ticket { grid-template-columns: 1fr 1fr; }
   .ticket .tiny { grid-column: 1 / -1; border-left: 0; border-top: 0.14em dashed #b9975a; }
-  .case, .city { grid-template-columns: minmax(0, 1fr); }
-  .city .scene { grid-row: auto; margin-bottom: 0.6em; }
+  .case, .hand .city { grid-template-columns: minmax(0, 1fr); }
+  .hand .city .scene { grid-row: auto; margin-bottom: 0.6em; }
   .calls th, .calls td { padding-left: 0.3em; padding-right: 0.3em; }
   .jumps th, .jumps td { padding-left: 0.3em; padding-right: 0.3em; }
   .stamp { width: 6.6em; margin-right: -0.8em; }
   .toc { display: block; font-size: 1em; }
-  .city { font-size: 1em; }
-  .goal { display: block; }
-  .out { margin-top: 0.6em; }
-  .out svg { width: 2.4em; height: 2.4em; }
+  .hand .city { font-size: 1em; }
+  .hand .goal { display: block; }
+  .hand .out { margin-top: 0.6em; }
+  .hand .out svg { width: 2.4em; height: 2.4em; }
 }
 
 /* ---------- on a laptop: an open book ---------- */
 @media screen and (min-width: 1000px) {
   :root { --h: clamp(600px, min(100vh - 44px, (100vw - 72px) / 1.546), 1300px); --w: calc(var(--h) * 0.773); }
   body { min-height: 100vh; display: grid; place-items: center; overflow-x: hidden; }
-  .book { --read: 0; position: relative; width: calc(2 * var(--w)); height: var(--h); margin: 22px 0; perspective: calc(var(--w) * 4.5); transition: transform 0.66s ease-in-out; }
+  .book { --read: 0; position: relative; width: calc(2 * var(--w)); height: var(--h); margin: 22px 0; perspective: calc(var(--w) * 4.5); }
+  .ready .book { transition: transform 0.66s ease-in-out; }
   .book.shut { transform: translateX(-25%); }
   /* the leather under the pages, and the pages you read and still have to read */
   .book::before { content: ''; position: absolute; inset: -9px -14px; border-radius: 10px; background: linear-gradient(90deg, var(--leather) 48.6%, #0a251e 50%, var(--leather) 51.4%); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
@@ -255,20 +342,35 @@ dd { display: inline; }
   .turns button:nth-child(2) { right: max(8px, calc(50vw - var(--w) - 92px)); }
   .turns button:hover { background: #1c5748; }
   .turns button:disabled, .turns button:disabled ~ a { visibility: hidden; }
+  /* the deck: big next to the closed book, small under the arrow when you read */
+  .deck { --side: max(8px, 50vw - var(--w) - 92px); --dw: 52px; --fan: 8deg; position: absolute; z-index: 6; top: calc(50% + 44px); left: calc(50vw + var(--w) - var(--side) - 56px); margin: 0; }
+  .ready .deck { transition: left 0.66s ease-in-out, top 0.66s ease-in-out; }
+  .ready .pile { transition: width 0.66s ease-in-out; }
+  .word { width: 56px; margin: 9px 0 0; padding: 3px 0 5px; border-radius: 6px; background: var(--leather); }
+  .word b { font-size: 14px; line-height: 0.95; }
+  .word span { display: none; }
+  .book.shut .deck { --fan: 17deg; --free: calc(50vw - var(--w) / 2 - var(--side) - 56px); --dw: clamp(100px, var(--free) - 70px, 220px); top: calc(50% - var(--dw) * 0.78 - 30px); left: calc(100% + (var(--free) - var(--dw)) / 2); }
+  .book.shut .word { width: auto; margin: 24px -14px 0; background: none; }
+  .book.shut .word b { font-size: 25px; }
+  .book.shut .word span { display: block; }
+  .cards { --cw: max(112px, min((100vw - 60px) / 10 - var(--gap), ((100vh - 150px) / 3 - var(--gap)) / 1.55)); }
+  .held [data-step="-1"] { left: max(12px, 50% - 330px); }
+  .held [data-step="1"] { right: max(12px, 50% - 330px); }
+  .held [data-put] { top: 20px; right: 24px; }
   .turns svg { width: 28px; height: 28px; margin: auto; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .turns a { position: fixed; top: calc(50% + 44px); left: max(8px, calc(50vw - var(--w) - 92px)); z-index: 10; width: 56px; height: 56px; border: 2px solid var(--foil); border-radius: 50%; background: var(--leather); color: #f7dd95; display: grid; place-items: center; }
   .turns a:hover { background: #1c5748; }
 }
 /* the page that turns is taller than the book for a moment: no scroll bar for that */
 @media screen and (min-width: 1000px) and (min-height: 644px) { html, body { overflow: hidden; } }
-@media (prefers-reduced-motion: reduce) { .book { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .book, .deck, .pile { transition: none !important; } }
 
 /* ---------- on paper: A4 on its side, two pages on a sheet. White paper and a light cover, to save ink ---------- */
 @page { size: A4 landscape; margin: 8mm; }
 @media print {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #fff; }
-  .desk, .turns, .links { display: none; }
+  .desk, .turns, .links, .deck, .table { display: none; }
   .sheet { display: flex; justify-content: center; height: 190mm; align-items: center; break-inside: avoid; break-after: page; }
   .sheet:last-child { break-after: auto; }
   .page { width: 140mm; height: 181mm; font-size: 4.516mm; background: none; border: solid #b08a4a; border-width: 0.3mm; }
@@ -280,4 +382,11 @@ dd { display: inline; }
   .foil::before { display: none; }
   h1 { color: var(--red); text-shadow: none; }
   .cover .lead { color: var(--ink); }
+  /* the cards lie open: print the cards and not the book. Eight on a sheet, to cut out */
+  .dealt .book, .table header, .held, .turner > .back { display: none; }
+  .dealt .table { display: block; position: static; overflow: visible; background: none; color: var(--ink); }
+  .cards { --cw: 60mm; --gap: 3mm; grid-template-columns: repeat(4, 60mm); padding: 0; }
+  .cards .playing { rotate: none; break-inside: avoid; visibility: visible !important; perspective: none; }
+  .turner { transform-style: flat; }
+  .turner > .front { box-shadow: none; }
 }

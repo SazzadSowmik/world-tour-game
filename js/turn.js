@@ -14,18 +14,20 @@
     book.style.setProperty('--read', at / last);
     buttons[0].disabled = at === 0; buttons[1].disabled = at === last;
   }
+  // Every move that ever started must end here. A move that is forgotten keeps its page standing on its side, and then the page looks blank.
+  function settle() { moves.forEach(m => m.cancel()); moves = []; }
   // One half of a page turn. The page swings on the middle of the book.
   function swing(el, from, to, ease) {
     const o = { duration: 330, easing: ease, fill: 'both' };
     const a = el.animate([{ transform: 'rotateY(' + from + 'deg)' }, { transform: 'rotateY(' + to + 'deg)' }], o);
     const b = el.animate([{ opacity: Math.abs(from) / 90 }, { opacity: Math.abs(to) / 90 }], Object.assign({ pseudoElement: '::after' }, o));
-    moves = [a, b];
+    moves.push(a, b);
     return a.finished;
   }
   async function turn(to) {
     to = Math.max(0, Math.min(last, to));
     if (to === at) return;
-    moves.forEach(m => m.cancel()); moves = [];
+    settle();
     const old = at, on = to > old, away = on ? right(old) : left(old), come = on ? left(to) : right(to), stay = on ? left(old) : right(old);
     at = to; show();
     const id = to ? left(to).id : '';
@@ -38,7 +40,7 @@
       await swing(away, 0, on ? -90 : 90, 'ease-in');
       away.classList.remove('on', 'up');
       if (come) { come.classList.add('on', 'up'); await swing(come, on ? 90 : -90, 0, 'ease-out'); }
-      moves.forEach(m => m.cancel()); moves = []; show();
+      settle(); show();
     } catch (e) { /* a new turn started before this one was finished */ }
   }
   function open(hash) {
@@ -49,7 +51,7 @@
   buttons.forEach(b => b.addEventListener('click', () => turn(at + +b.dataset.turn)));
   pages[0].addEventListener('click', () => wide.matches && turn(1));
   addEventListener('keydown', e => {
-    if (!wide.matches || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!wide.matches || book.inert || e.metaKey || e.ctrlKey || e.altKey) return;
     const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
     if (step) { e.preventDefault(); turn(at + step); } else if (e.key === 'Home') turn(0); else if (e.key === 'End') turn(last);
   });
@@ -66,11 +68,12 @@
     if (el) { e.preventDefault(); turn(openingOf(el)); }
   });
   addEventListener('hashchange', () => { const el = open(location.hash); if (el && wide.matches) turn(openingOf(el)); });
-  wide.addEventListener('change', show);
+  wide.addEventListener('change', () => { settle(); show(); });
 
   const start = open(location.hash);
   if (start) at = openingOf(start);
   show();
   if (start && wide.matches) scrollTo(0, 0);
-  document.documentElement.classList.add('ready');
+  // Nothing moves while the page opens for the first time
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ready')));
 })();

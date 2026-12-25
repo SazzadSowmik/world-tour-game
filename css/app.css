@@ -32,6 +32,12 @@ body.phone { background: var(--paper); overflow: hidden; }
 .phone .who { min-height: 44px; flex: none; display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700; }
 .phone .who span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phone .pause { width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; }
+.phone .top { position: relative; }
+.phone .who { padding-right: 44px; }
+/* the i opens the rulebook: small and quiet, on every screen in the same place */
+.phone .info { position: absolute; top: 18px; right: 14px; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; }
+.phone .info i { width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.phone #book { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 .phone .mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(24px, 3dvh); text-align: center; }
 .phone h1 { font-size: 33px; font-weight: 700; line-height: 1.1; letter-spacing: -0.5px; overflow-wrap: anywhere; }
 .phone .say { font-size: 24px; font-weight: 600; line-height: 1.2; }
@@ -77,6 +83,14 @@ body.phone { background: var(--paper); overflow: hidden; }
 .phone .spot.on { border-color: var(--red); background: var(--red); color: #fff; }
 .phone .spot:disabled { border: 1.5px dashed var(--line); color: #7a8289; text-decoration: line-through; cursor: default; }
 .phone .spot.none { visibility: hidden; }
+/* very small phones: smaller words, so nothing runs into the name at the top */
+@media (max-height: 640px) {
+  .phone h1 { font-size: 26px; }
+  .phone .mid { gap: 10px; }
+  .phone .trip { gap: 2px; font-size: 18px; }
+  .phone .trip svg { width: 24px; height: 24px; }
+  .phone .trip b { font-size: 26px; }
+}
 
 /* ---------- 3. the host screen (drawn for 1920 x 1080, then made to fit the window) ---------- */
 body.host { background: var(--ink); overflow: hidden; }

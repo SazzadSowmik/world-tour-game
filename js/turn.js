@@ -66,6 +66,9 @@
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'), el = a && wide.matches && open(a.hash);
     if (el) { e.preventDefault(); turn(openingOf(el)); }
+    // Opened from the game on a phone: go to the page without a new step for the back button, because that one closes the book
+    const near = a && !wide.matches && window.parent !== window && open(a.hash);
+    if (near) { e.preventDefault(); near.scrollIntoView(); }
   });
   addEventListener('hashchange', () => { const el = open(location.hash); if (el && wide.matches) turn(openingOf(el)); });
   wide.addEventListener('change', () => { settle(); show(); });

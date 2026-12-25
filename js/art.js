@@ -72,6 +72,7 @@
     ladder: '<path d="M7 2v20M17 2v20M7 7h10M7 12h10M7 17h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
     down: '<path d="M12 3v17M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     check: '<circle cx="12" cy="12" r="11" fill="#efb92f"/><path d="m7 12.500 3.400 3.400 6.600-7.400" fill="none" stroke="#15171a" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>',
+    info: '<circle cx="12" cy="5.6" r="1.9" fill="currentColor"/><path d="M9.4 10.4H12.6V18.4M9 18.6H16" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>',
     pause: '<path d="M8 4v16M16 4v16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   };
   const icon = (name, size) => '<svg class="icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>';

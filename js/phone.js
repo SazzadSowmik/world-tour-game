@@ -22,7 +22,8 @@
   const turns = n => (n === 1 ? 'Miss 1 turn' : 'Miss ' + n + ' turns');
 
   /* ---------- the parts of a ticket ---------- */
-  const ticket = (top, act) => '<div class="top">' + top + '</div><div class="tear"></div><div class="act">' + act + '</div>';
+  const info = '<button class="info" data-do="book" aria-label="Rulebook"><i>' + A.icon('info', 18) + '</i></button>';
+  const ticket = (top, act) => '<div class="top">' + info + top + '</div><div class="tear"></div><div class="act">' + act + '</div>';
   const who = (me, pause) => '<div class="who">' + A.animal(me.animal, 44) + '<span>' + esc(me.name) + '</span>' +
     (pause ? '<button class="pause" data-a=\'{"a":"pause"}\' aria-label="Ask for a pause">' + A.icon('pause', 22) + '</button>' : '') + '</div>';
   const mid = (...parts) => '<div class="mid">' + parts.join('') + '</div>';
@@ -156,6 +157,7 @@
       lastKind = s.kind;
     }
     app.firstChild.classList.remove('sent');
+    tellBook(!!s.timed);
     app.classList.toggle('off', !!msg && line !== 'open');   // shows "Connecting again"
     // the time bar
     const bar = app.querySelector('.time'), fill = bar.firstChild;
@@ -184,11 +186,31 @@
     if (v.phase !== 'show') calm = { pos: me.pos, jail: me.jail, miss: me.miss, stuck: me.stuck, done: me.done };
   }
 
+  /* ---------- the rulebook, on top of the game ---------- */
+  // The game goes on under the book. The Play button in the book and the back button of the phone close it.
+  const shelf = document.getElementById('book'), reading = () => shelf.classList.contains('open');
+  let waits = false, told = null;
+  function book(open) {
+    if (open === reading()) return;
+    if (open && !shelf.firstChild) { shelf.innerHTML = '<iframe src="rules.html" title="Rulebook"></iframe>'; shelf.firstChild.onload = () => { told = null; tellBook(waits); }; }
+    shelf.classList.toggle('open', open); shelf.inert = !open; app.inert = open;
+    if (open) { history.pushState({ book: 1 }, ''); shelf.firstChild.focus(); }
+  }
+  // The game waits for a tap from me? Then the book says so.
+  function tellBook(now) {
+    waits = now;
+    if (!shelf.firstChild || told === now) return;
+    told = now; shelf.firstChild.contentWindow.postMessage(now ? 'wt.wait' : 'wt.calm', '*');
+  }
+  addEventListener('popstate', () => book(false));
+  addEventListener('message', e => { const f = shelf.firstChild; if (f && e.source === f.contentWindow && e.data === 'wt.play' && reading()) { book(false); history.back(); } });
+
   /* ---------- taps ---------- */
   const send = m => net && net.send(Object.assign({ key }, m));
   app.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     keepAwake();
+    if (b.dataset.do === 'book') return book(true);
     if (b.dataset.do === 'animal') {
       const free = (msg && msg.free) || A.names;
       animal = free[(free.indexOf(animal) + 1) % free.length]; lastHtml = ''; return render();

@@ -76,11 +76,13 @@
   }
   const step = d => pick((now + d + holds.length) % holds.length);
 
-  // The address ends in #cards when the cards are open, so the back button of a phone closes them
+  // The address ends in #cards when the cards are open, so the back button of a phone closes them.
+  // Not inside the game: there the back button belongs to the game page and closes the whole book.
+  const inGame = window.parent !== window;
   const isOpen = () => document.body.classList.contains('dealt');
-  function open(el) { if (isOpen()) return; from = el || deck; history.pushState(null, '', '#cards'); pushed = true; deal(); }
-  function close() { if (!isOpen() || leaving) return; if (pushed) { leaving = true; history.back(); } else { history.replaceState(null, '', location.pathname + location.search); collect(); } }
-  addEventListener('popstate', () => { leaving = false; const want = location.hash === '#cards'; if (want && !isOpen()) { from = deck; pushed = true; deal(); } else if (!want && isOpen()) { pushed = false; collect(); } });
+  function open(el) { if (isOpen()) return; from = el || deck; if (!inGame) { history.pushState(null, '', '#cards'); pushed = true; } deal(); }
+  function close() { if (!isOpen() || leaving) return; if (pushed) { leaving = true; history.back(); } else { if (!inGame) history.replaceState(null, '', location.pathname + location.search); collect(); } }
+  if (!inGame) addEventListener('popstate', () => { leaving = false; const want = location.hash === '#cards'; if (want && !isOpen()) { from = deck; pushed = true; deal(); } else if (!want && isOpen()) { pushed = false; collect(); } });
 
   document.querySelectorAll('[data-deck]').forEach(el => el.addEventListener('click', e => { e.preventDefault(); open(el); }));
   table.querySelector('[data-close]').addEventListener('click', close);

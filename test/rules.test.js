@@ -294,6 +294,25 @@ const tests = {
   },
 };
 
+Object.assign(tests, {
+  'the rulebook says the same numbers as the game'() {
+    const fs = require('fs'), path = require('path'), html = ['rules.html', 'cards.html'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('');
+    const stuck = Object.values(Route.exits).filter(e => e.length).length, cards = Object.keys(Route.exits).length, M = Rules.MISS, call = Rules.callsNeeded;
+    const real = { stops: Route.MAKKAH, jail: M.jail, stuckJail: M.stuckJail, wrong: M.wrong, calls4: call(4), calls8: call(8), calls12: call(12), calls16: call(16),
+      stuck, rest: cards - stuck, cards, last: Route.MAKKAH - Route.LAST, choose: Rules.SECS.choose / 60 };
+    const found = [...html.matchAll(/data-rule="(\w+)">([^<]+)</g)];
+    assert.ok(found.length > 15);
+    for (const [, name, value] of found) assert.strictEqual(value, String(real[name]), name);
+    for (const name in real) assert.ok(found.some(f => f[1] === name), name + ' is not in the book');
+    assert.strictEqual(Rules.SECS.vote, Rules.SECS.choose);
+  },
+  'every city that stops a player has a card'() {
+    const Cards = require('../js/cards.js'), want = Object.keys(Route.exits).map(n => Route.stops[n].name).sort();
+    assert.deepStrictEqual(Object.keys(Cards).sort(), want);
+    for (const c in Cards) { assert.strictEqual(Cards[c].length, 2, c); assert.ok(Cards[c].every(t => t && !t.includes('{')), c); }
+  },
+});
+
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try { fn(); console.log('ok    ' + name); } catch (e) { failed++; console.log('FAIL  ' + name + '\n      ' + String(e.message).split('\n')[0]); }

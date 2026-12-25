@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#93c3d8">
+<title>World Tour: the city cards</title>
+<meta name="description" content="You can get stuck in 29 cities on the road from Dhaka to Makkah. Every card has the story, the objective and the dice to leave.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css?v=9">
+</head>
+<body class="deck">
+<!-- The city cards. The words are in js/cards.js, the dice in js/route.js, the pictures in js/stories.js. -->
+<header class="top">
+  <div>
+    <h1>City cards</h1>
+    <p class="lead">You can get stuck in <span data-rule="cards">29</span> cities. Did you land on one? Read your card out loud. The bottom part says how you get out.</p>
+  </div>
+  <p class="links"><button class="btn" data-print>Print the cards</button><a class="btn" href="rules.html">Rulebook</a></p>
+</header>
+<main class="cards" data-cards="all"></main>
+<script src="js/route.js?v=9"></script>
+<script src="js/art.js?v=9"></script>
+<script src="js/places.js?v=9"></script>
+<script src="js/stories.js?v=9"></script>
+<script src="js/flags.js?v=9"></script>
+<script src="js/cards.js?v=9"></script>
+<script src="js/book.js?v=9"></script>
+</body>
+</html>

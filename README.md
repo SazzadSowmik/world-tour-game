@@ -6,6 +6,8 @@ Friends who catch your lie send you back.
 
 **Play: https://sazzadsowmik.github.io/world-tour-game/** (open it on the laptop, then send the invitation link)
 
+New here? Read the [rulebook](https://sazzadsowmik.github.io/world-tour-game/rules.html), or look at the [city cards](https://sazzadsowmik.github.io/world-tour-game/cards.html). Both can be printed.
+
 ## How to play it with friends
 
 1. Open the **host screen** (`index.html`) on a laptop. Plug the laptop into a TV if you like.
@@ -24,7 +26,7 @@ open it again. The game, the link and the players are still there.
 
 There is nothing to build and nothing to install. It is only files.
 
-After a change, raise the number in `?v=8` in `index.html` and `play.html`, so browsers do not mix old and new files.
+After a change, raise the number in `?v=9` in the four `.html` files, so browsers do not mix old and new files.
 
 ## Phones on any network (the connection helper)
 
@@ -63,6 +65,8 @@ python3 -m http.server 8000 --bind localhost
 | --- | --- |
 | `index.html` | the host screen |
 | `play.html` | the phone page (the invitation link opens it) |
+| `rules.html` | the rulebook |
+| `cards.html` | the cards of the 29 cities where players get stuck |
 | `js/route.js` | the 200 stops, the special stops and their stories. **Change a story here.** |
 | `js/rules.js` | all the rules of the game |
 | `js/bots.js` | robot players |
@@ -70,11 +74,14 @@ python3 -m http.server 8000 --bind localhost
 | `js/phone.js` | the phone screens |
 | `js/net.js` | the connection between phones and host |
 | `js/stories.js` | the pictures for the 49 stories (the words are in `route.js`) |
+| `js/cards.js` | the words on the city cards: the story and the objective. **Change a card here.** |
+| `js/book.js` | the pictures for the rulebook and the cards |
 | `js/flags.js` | the flags next to the city names |
 | `js/sound.js` | the sounds, made with code (no sound files) |
 | `js/places.js` | the landmarks, and where they stand on the map |
 | `js/art.js`, `js/map.js` | the drawings and the world map (made by scripts, do not edit by hand) |
-| `css/app.css` | how everything looks |
+| `css/app.css` | how the game looks |
+| `css/book.css` | how the rulebook and the cards look, also on paper |
 | `tools/host-link.js` | prints the private host link from `.env` |
 | `test/` | checks for the rules: `node test/rules.test.js`, and robot games: `node test/sim.js` |
 | `vendor/` | two small libraries by other people: PeerJS and qrcode-generator (both MIT) |

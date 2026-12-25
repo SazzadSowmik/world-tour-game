@@ -1,0 +1,267 @@
+/* World Tour: the rulebook (rules.html) and the city cards (cards.html).
+   The same airline tickets as in the game: white paper on a blue sea, black ink, one red. */
+@font-face { font-family: Archivo; src: url(../fonts/archivo.woff2) format('woff2'); font-weight: 500 700; font-display: swap; }
+:root { --ink: #15171a; --red: #cf2f16; --good: #17803f; --gold: #efb92f; --mute: #555c63; --line: #b4babf; --sea: #93c3d8; --cut: var(--sea); }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--sea); color: var(--ink); font: 500 20px/1.45 Archivo, system-ui, sans-serif; -webkit-text-size-adjust: 100%; overflow-wrap: break-word; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: clamp(50px, 9vw, 104px); line-height: 0.98; letter-spacing: -0.03em; }
+h2 { font-size: clamp(32px, 4.4vw, 46px); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; }
+h3 { font-size: 25px; line-height: 1.15; letter-spacing: -0.01em; }
+b { font-weight: 700; }
+svg { display: block; }
+.good { color: var(--good); }
+.bad { color: var(--red); }
+.halo { font: 600 20px Archivo, system-ui, sans-serif; fill: var(--ink); stroke: #fff; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+svg text { font-family: Archivo, system-ui, sans-serif; }
+.flag { display: inline-block; vertical-align: -0.08em; margin-left: 0.35em; border-radius: 4px; box-shadow: 0 0 0 1px rgba(21, 23, 26, 0.18); flex: none; }
+[data-die] { display: inline-block; vertical-align: -0.32em; margin: 0 2px; }
+[data-die] svg { width: 1.45em; height: 1.45em; }
+.trio { white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 8px 26px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font: 600 20px/1.15 Archivo, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.btn.red { border-color: var(--red); background: var(--red); color: #fff; }
+.btn:hover { box-shadow: inset 0 0 0 2px currentColor; }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.links { display: flex; flex-wrap: wrap; gap: 14px; }
+
+/* a ticket: the main part, a tear line with two cuts, and a small part to tear off */
+.pass { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 236px; max-width: 1080px; margin: 0 auto; border-radius: 24px; background: #fff; overflow: hidden; }
+.pass:not(:has(.stub)) { grid-template-columns: minmax(0, 1fr); }
+.main { padding: 40px; display: grid; grid-template-columns: minmax(220px, 330px) minmax(0, 1fr); gap: 36px; align-items: start; }
+.main.full, .wide .main { display: block; align-self: center; }
+.main:not(.full) > div > * + *, .main.full > * + *, .wide .lead { margin-top: 16px; }
+.main .soft { color: var(--mute); }
+.stub { position: relative; padding: 40px 26px 40px 30px; border: dashed var(--line); border-width: 0 0 0 3px; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+.stub::before, .stub::after { content: ''; position: absolute; left: -18px; width: 33px; height: 33px; border-radius: 50%; background: var(--cut); }
+.stub::before { top: -17px; }
+.stub::after { bottom: -17px; }
+.stub span { display: block; color: var(--mute); font-size: 18px; line-height: 1.25; }
+.stub b { display: block; font-size: 30px; line-height: 1.12; letter-spacing: -0.01em; }
+.stub .yes { color: var(--good); }
+.stub .no { color: var(--red); }
+.gold .stub { background: var(--gold); border-color: rgba(21, 23, 26, 0.45); }
+.gold .stub span { color: var(--ink); }
+.list { padding-left: 1.25em; }
+.list li + li { margin-top: 8px; }
+.list li::marker { font-weight: 700; }
+
+/* the cover */
+.world { height: min(46vw, 760px); overflow: hidden; }
+.world svg { width: 100%; height: 100%; }
+.cover .pass { width: min(1080px, 100% - 40px); margin-top: -90px; }
+.sub { font-size: clamp(26px, 3.4vw, 38px); font-weight: 700; line-height: 1.1; margin-top: 8px; }
+.lead { max-width: 32em; font-size: 24px; line-height: 1.35; color: var(--mute); }
+.trip b { font-size: 34px; }
+.trip .tiny { font-size: 18px; line-height: 1.4; }
+.trip .tiny b { display: inline; font-size: inherit; letter-spacing: 0; }
+
+main { padding: 0 20px 90px; }
+.minute { max-width: 1080px; margin: 0 auto; padding: 84px 0; }
+.steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+.steps h3 { margin-top: 16px; font-size: 27px; }
+.steps p { margin-top: 4px; line-height: 1.35; }
+.big { margin-top: 34px; font-size: clamp(26px, 3.4vw, 34px); font-weight: 700; line-height: 1.15; }
+
+/* the road between the tickets, with a stop on it like on the map */
+.leg { position: relative; height: 170px; max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 22px; align-items: center; }
+.leg::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 18px; margin-left: -9px; background: repeating-linear-gradient(var(--ink) 0 18px, transparent 18px 32px) center / 7px 100% no-repeat, #fff; }
+.leg > i { position: relative; width: 56px; height: 56px; border: 4px solid; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 22px/1 Archivo, system-ui, sans-serif; }
+.side { display: flex; justify-content: flex-end; }
+.side svg { height: 108px; width: auto; max-width: 100%; }
+.name b { display: block; font-size: 28px; line-height: 1.1; white-space: nowrap; }
+.sign { display: inline-block; margin-top: 8px; padding: 7px 13px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 18px; font-weight: 600; line-height: 1.25; }
+.sign.gold { background: var(--gold); color: var(--ink); }
+
+/* 999: the police come at night */
+.night { --cut: var(--ink); margin: 84px -20px 0; padding: 84px 20px; background: var(--ink); color: #fff; }
+.night .in { max-width: 1080px; margin: 0 auto; }
+.head { display: flex; align-items: center; gap: 28px; }
+.head > div:first-child { flex: none; width: clamp(84px, 13vw, 132px); }
+.head p { max-width: 34em; margin-top: 10px; }
+.calls { width: 100%; margin-top: 40px; border-collapse: collapse; font-size: 20px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.calls caption { padding-bottom: 10px; text-align: left; font-size: 25px; font-weight: 700; }
+.calls th, .calls td { padding: 12px 10px 12px 0; border-top: 2px solid #474d53; text-align: left; font-weight: 500; }
+.calls th { width: 20%; color: #c3c9ce; }
+.calls td b { font-size: 34px; line-height: 1; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 40px; }
+.case, .example { padding: 22px 22px 26px; border-radius: 20px; background: #fff; color: var(--ink); }
+.case > * + * { margin-top: 12px; }
+.case h3 { font-size: 28px; }
+.example { margin-top: 22px; padding: 32px; }
+.example h3 { font-size: 28px; }
+.example [data-pic] { max-width: 860px; margin: 18px auto 26px; }
+.example .list { columns: 2; column-gap: 48px; }
+.example li { break-inside: avoid; }
+
+/* the cities that hold you, the ladders and the jumps back */
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 44px; }
+.main.full .cols { margin-top: 28px; }
+.cols h3 { display: flex; align-items: center; gap: 0.35em; }
+#stuck .cols h3 { display: block; }
+.cols p { margin-top: 8px; }
+.jumps { list-style: none; margin-top: 12px; }
+.jumps li { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1.5px solid #dfe3e6; line-height: 1.2; }
+.jumps i { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 17px/1 Archivo, system-ui, sans-serif; }
+.jumps span { flex: 1; min-width: 0; }
+.jumps em { flex: none; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.main.full .hand { margin: 32px 0 28px; }
+
+.small { max-width: 1080px; margin: 0 auto; padding-top: 84px; }
+.small dl { columns: 2; column-gap: 44px; margin-top: 26px; }
+.small dl div { break-inside: avoid; padding: 16px 0 18px; border-top: 2px solid var(--ink); }
+.small dt { font-size: 23px; font-weight: 700; line-height: 1.2; }
+.small dd { margin-top: 4px; }
+.small .links { margin-top: 34px; }
+
+/* a city card */
+.deck .top { max-width: 1320px; margin: 0 auto; padding: 56px 24px 36px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 26px 40px; }
+.deck .top .lead { margin-top: 14px; color: var(--ink); }
+.cards { max-width: 1320px; margin: 0 auto; padding: 0 24px 80px; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 26px; }
+.city { --cut: var(--sea); display: flex; flex-direction: column; border-radius: 20px; background: #fff; overflow: hidden; }
+.hand .city { box-shadow: 0 0 0 2px var(--line); --cut: #fff; }
+.city .scene { width: 100%; height: auto; }
+.tale { flex: 1; padding: 20px 22px 18px; }
+.tale h2 { display: flex; align-items: center; gap: 11px; font-size: 28px; }
+.tale h2 span { min-width: 0; }
+.tale h2 .long { font-size: 24px; }
+.tale h2 .flag { margin-left: auto; }
+.tale h2 i { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--red); color: #fff; font: 700 19px/1 Archivo, system-ui, sans-serif; letter-spacing: 0; }
+.tale p { margin-top: 12px; font-size: 19px; line-height: 1.38; }
+.goal { position: relative; padding: 20px 22px 22px; border-top: 3px dashed var(--line); }
+.goal::before, .goal::after { content: ''; position: absolute; top: -16px; width: 29px; height: 29px; border-radius: 50%; background: var(--cut); }
+.goal::before { left: -15px; }
+.goal::after { right: -15px; }
+.hand .goal::before, .hand .goal::after { box-shadow: 0 0 0 2px var(--line); }
+.goal > p { min-height: 4.2em; font-size: 21px; font-weight: 700; line-height: 1.25; }
+.goal > p span { display: block; margin-bottom: 3px; font-size: 17px; font-weight: 500; color: var(--mute); }
+.out { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.out svg { flex: none; }
+.out p { margin-left: 4px; line-height: 1.2; }
+.out p b { display: block; font-size: 23px; color: var(--red); }
+.out p span { font-size: 17px; color: var(--mute); }
+.lock { width: 60px; height: 60px; border-radius: 6px; background: var(--red); color: #fff; display: flex; align-items: center; justify-content: center; }
+
+@media (max-width: 960px) {
+  .main { padding: 32px; grid-template-columns: minmax(0, 1fr); }
+  .main .pic { max-width: 420px; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .three { grid-template-columns: minmax(0, 1fr); }
+  .example .list { columns: 1; }
+  .case { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); column-gap: 24px; align-content: start; }
+  .case > div { grid-row: 1 / span 4; }
+}
+@media (max-width: 700px) {
+  body { font-size: 19px; }
+  main { padding: 0 14px 60px; }
+  .cover .pass { width: calc(100% - 28px); margin-top: -34px; }
+  .world { height: 62vw; }
+  .pass { grid-template-columns: minmax(0, 1fr); }
+  .main { padding: 24px 22px 26px; gap: 22px; }
+  .stub { padding: 22px; border-width: 3px 0 0; border-style: dashed; flex-direction: row; justify-content: flex-start; gap: 14px 28px; flex-wrap: wrap; }
+  .stub::before, .stub::after { top: -18px; bottom: auto; }
+  .stub::before { left: -17px; }
+  .stub::after { left: auto; right: -17px; }
+  .stub b { font-size: 25px; }
+  .minute, .night { padding-top: 56px; padding-bottom: 56px; }
+  .night { margin: 56px -14px 0; padding-left: 14px; padding-right: 14px; }
+  .steps { gap: 22px 14px; }
+  .steps h3 { font-size: 23px; }
+  .head { align-items: flex-start; gap: 16px; }
+  .calls { font-size: 17px; }
+  .calls th, .calls td { padding-right: 6px; }
+  .case { display: block; }
+  .example { padding: 24px 20px; }
+  .cols, .hand { grid-template-columns: minmax(0, 1fr); }
+  .small dl { columns: 1; }
+  .small { padding-top: 56px; }
+  .leg { height: 140px; gap: 14px; }
+  .side svg { height: 78px; }
+  .name b { font-size: 22px; }
+  .name .flag { width: 28px; height: 19px; }
+  .sign { font-size: 16px; }
+  .deck .top { padding: 34px 18px 26px; }
+  .cards { padding: 0 18px 60px; }
+  .goal > p { min-height: 0; }
+}
+
+/* on paper: A4. No blue sea and no dark night, to save ink. Six city cards on a page, with a line to cut along. */
+@page { size: A4; margin: 11mm; }
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff; font-size: 10.5pt; line-height: 1.4; }
+  .links, .hand + p, .stub::before, .stub::after, .goal::before, .goal::after, .deck .top { display: none; }
+  h1 { font-size: 46pt; }
+  h2 { font-size: 21pt; break-after: avoid; }
+  h3, .steps h3, .case h3, .example h3 { font-size: 13pt; break-after: avoid; }
+  main { padding: 0; }
+  .pass, .city, .case, .example, .leg, .minute, .calls, .small dl div { break-inside: avoid; }
+  .world { height: 78mm; }
+  .cover .pass { width: 100%; margin-top: -14mm; }
+  .sub { font-size: 18pt; }
+  .lead { font-size: 13pt; }
+  .pass { grid-template-columns: minmax(0, 1fr) 42mm; border: 1.5px solid var(--ink); border-radius: 5mm; }
+  .main { padding: 6mm; grid-template-columns: 54mm minmax(0, 1fr); gap: 6mm; }
+  .main:not(.full) > div > * + *, .main.full > * + *, .wide .lead { margin-top: 2.6mm; }
+  .stub { padding: 6mm 5mm; border-width: 0 0 0 3px; flex-direction: column; justify-content: center; flex-wrap: nowrap; gap: 5mm; }
+  .stub span, .trip .tiny { font-size: 9.5pt; }
+  .stub b { font-size: 15pt; }
+  .list li + li { margin-top: 1mm; }
+  .minute { padding: 10mm 0 9mm; }
+  .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5mm; margin-top: 4mm; }
+  .steps h3 { margin-top: 2.5mm; }
+  .big { margin-top: 6mm; font-size: 15pt; }
+  .leg { height: 21mm; grid-template-columns: minmax(0, 1fr) 11mm minmax(0, 1fr); gap: 4mm; break-after: avoid; }
+  .leg::before { width: 7px; margin-left: -3.5px; }
+  .leg > i { width: 11mm; height: 11mm; border-color: var(--ink) !important; border-width: 3px; font-size: 12pt; }
+  .side svg { height: 15mm; }
+  .name b { font-size: 14pt; }
+  .sign { margin-top: 1mm; padding: 1mm 2.5mm; font-size: 9pt; }
+  .night { margin: 0; padding: 9mm 0 0; background: none; color: var(--ink); }
+  .head { gap: 5mm; break-after: avoid; }
+  .head > div:first-child { width: 19mm; }
+  .head p { margin-top: 1mm; }
+  .calls { margin-top: 5mm; font-size: 10.5pt; }
+  .calls caption { padding-bottom: 1.5mm; font-size: 13pt; }
+  .calls th, .calls td { padding: 1.5mm 2mm 1.5mm 0; border-top: 1px solid var(--line); }
+  .calls th { color: var(--mute); }
+  .calls td b { font-size: 15pt; }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; margin-top: 5mm; }
+  .case { display: block; }
+  .case, .example { padding: 4mm; border: 1.5px solid var(--ink); border-radius: 4mm; }
+  .case > * + * { margin-top: 2mm; }
+  .example { margin-top: 4mm; }
+  .example [data-pic] { max-width: 125mm; margin: 2mm auto 3mm; }
+  .example .list { columns: 2; column-gap: 8mm; }
+  .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8mm; }
+  .main.full .cols { margin-top: 4mm; }
+  .cols p { margin-top: 1mm; }
+  .hand { grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .main.full .hand { margin: 5mm 0 0; }
+  .hand .city { box-shadow: none; }
+  .jumps { margin-top: 2mm; }
+  .jumps li { gap: 3mm; padding: 1mm 0; border-top-width: 1px; }
+  .jumps i { width: 8mm; height: 8mm; font-size: 9pt; }
+  .small { padding-top: 9mm; }
+  .small dl { columns: 2; column-gap: 8mm; margin-top: 3mm; }
+  .small dl div { padding: 2.5mm 0 3mm; border-top-width: 1.5px; }
+  .small dt { font-size: 12pt; }
+
+  .cards { max-width: none; padding: 0; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .city { height: 134mm; border: 1.5px solid var(--ink); border-radius: 4mm; }
+  .tale { padding: 3.5mm 3.5mm 2mm; }
+  .tale h2 { gap: 2mm; font-size: 14.5pt; }
+  .tale h2 .long { font-size: 13pt; }
+  .tale h2 i { width: 10mm; height: 10mm; font-size: 11pt; }
+  .tale h2 .flag { width: 8.5mm; height: 5.7mm; }
+  .tale p { margin-top: 2.5mm; font-size: 10.5pt; line-height: 1.35; }
+  .goal { padding: 3.5mm; }
+  .goal > p { min-height: 17mm; font-size: 11.5pt; }
+  .goal > p span { font-size: 9.5pt; }
+  .out { gap: 2mm; margin-top: 2mm; }
+  .out svg, .lock { width: 12.5mm; height: 12.5mm; }
+  .lock svg { width: 9mm; height: 9mm; }
+  .out p b { font-size: 13pt; }
+  .out p span:not(.lock) { font-size: 9.5pt; }
+}

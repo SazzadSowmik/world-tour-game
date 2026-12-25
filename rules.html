@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#93c3d8">
+<title>World Tour: the rulebook</title>
+<meta name="description" content="How to play World Tour: travel from Dhaka to Makkah, roll in secret, say any number, and do not get caught.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/book.css?v=9">
+</head>
+<body>
+<!-- The rulebook. The words are here, js/book.js adds the pictures.
+     data-rule="…" marks a number that comes from the rules. test/rules.test.js checks that the book and the game say the same. -->
+
+<header class="cover">
+  <div class="world" data-pic="world"></div>
+  <div class="pass wide">
+    <div class="main">
+      <h1>World Tour</h1>
+      <p class="sub">The rulebook</p>
+      <p class="lead">Travel from Dhaka to Makkah. Roll in secret, say any number you like, and don’t get caught.</p>
+    </div>
+    <div class="stub trip">
+      <p><span>From</span><b>Dhaka</b></p>
+      <p><span>To</span><b>Makkah</b></p>
+      <p class="tiny"><b data-rule="stops">200</b> stops<br>2 to 16 friends<br>About 2 hours for 4</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="minute">
+    <h2>The game in one minute</h2>
+    <ol class="steps">
+      <li><div data-pic="roll"></div><h3>Roll</h3><p>Only your phone shows the number.</p></li>
+      <li><div data-pic="say"></div><h3>Say a number</h3><p>The real one, or a lie.</p></li>
+      <li><div data-pic="call"></div><h3>Friends vote</h3><p>They believe you, or they call Triple Nine (999).</p></li>
+      <li><div data-pic="go"></div><h3>Move</h3><p>Nobody stopped you? Go as far as you said.</p></li>
+    </ol>
+    <p class="big">The first player in Makkah wins.</p>
+  </section>
+
+  <section class="pass" id="start">
+    <div class="main">
+      <div class="pic" data-pic="start"></div>
+      <div>
+        <h2>Before the trip</h2>
+        <ol class="list">
+          <li>Open the game on a laptop. That is the host screen. Everybody looks at it.</li>
+          <li>Friends scan the code or tap the invitation link on their phones.</li>
+          <li>Type your name and pick an animal.</li>
+          <li>Press <b>Start the trip</b>.</li>
+        </ol>
+        <p><b>Bag Packing Round:</b> everybody rolls once. The highest number goes first.</p>
+      </div>
+    </div>
+    <div class="stub"><p><span>You need</span><b>1 laptop</b><b>1 phone each</b></p></div>
+  </section>
+
+  <div class="leg" data-stop="0"></div>
+
+  <section class="pass" id="visa">
+    <div class="main">
+      <div class="pic" data-pic="visa"></div>
+      <div>
+        <h2>The visa line</h2>
+        <p>Everybody starts here. Roll a <i data-die="1"></i> to get the Global Travel Visa. Then you are in Dhaka, and the trip begins.</p>
+        <p><b>No 1?</b> You have two choices:</p>
+        <ul class="list">
+          <li><b>Stay in line</b> and try again on your next turn.</li>
+          <li>Say <b>“I got the Visa”</b> anyway. That is a fake visa.</li>
+        </ul>
+        <p><b class="bad">Fake visa found:</b> <b data-rule="jail">3</b> turns in Dhaka Central Jail. Then you are back in line.</p>
+      </div>
+    </div>
+    <div class="stub"><p><span>Can you lie?</span><b class="yes">Yes</b></p><p><span>Can friends call 999?</span><b class="yes">Yes</b></p></div>
+  </section>
+
+  <div class="leg" data-stop="1" data-art="rickshaw"></div>
+
+  <section class="pass" id="kadina">
+    <div class="main">
+      <div class="pic" data-pic="kadina"></div>
+      <div>
+        <h2>Kadina Phase</h2>
+        <p>From Dhaka to Delhi, everybody sees your dice. You move what you roll.</p>
+        <p><b>Agra</b> holds you at the Taj Mahal. Only a real <i data-die="1"></i> gets you out.</p>
+        <p><b>Delhi</b> is the last visa check. Friends can call 999 one more time. Nobody stops you? Then your visa is real forever, even a fake one.</p>
+        <p class="soft">Did the police already see that your visa is real? Then nobody checks you in Delhi.</p>
+      </div>
+    </div>
+    <div class="stub"><p><span>Can you lie?</span><b class="no">No</b></p><p><span>Can friends call 999?</span><b>Only in Delhi</b></p></div>
+  </section>
+
+  <div class="leg" data-stop="7" data-sign="visa"></div>
+
+  <section class="pass" id="road">
+    <div class="main">
+      <div class="pic" data-pic="secret"></div>
+      <div>
+        <h2>The open road</h2>
+        <p>Now the fun starts. Your phone shows your real number. You tap the number you want to say. It can be any number from 1 to 6.</p>
+        <p>Friends look at your face and vote on their phones: <b>Believe</b> or <b>Call Triple Nine (999)</b>.</p>
+        <p><b>Nobody stops you?</b> You move the number you said, not the number you rolled.</p>
+      </div>
+    </div>
+    <div class="stub"><p><span>Can you lie?</span><b class="yes">Yes, every turn</b></p><p><span>Can friends call 999?</span><b class="yes">Yes</b></p></div>
+  </section>
+
+  <section class="night" id="police">
+    <div class="in">
+      <div class="head">
+        <div data-pic="siren"></div>
+        <div>
+          <h2>Triple Nine (999)</h2>
+          <p>Is it a lie? Call 999 and the police look at the dice. In a big group, one call is not enough.</p>
+        </div>
+      </div>
+      <table class="calls">
+        <caption>How many calls the police need</caption>
+        <tr><th scope="row">Players</th><td>2 to 4</td><td>5 to 8</td><td>9 to 12</td><td>13 to 16</td></tr>
+        <tr><th scope="row">Calls</th><td><b data-rule="calls4">1</b></td><td><b data-rule="calls8">2</b></td><td><b data-rule="calls12">3</b></td><td><b data-rule="calls16">4</b></td></tr>
+      </table>
+      <div class="three">
+        <section class="case">
+          <div data-pic="lie"></div>
+          <h3 class="bad">It was a lie</h3>
+          <p><b>The liar</b> goes back as many stops as they tried to win, and sits <b data-rule="jail">3</b> turns in jail there. A ladder counts too.</p>
+          <p><b>Every friend who called</b> may move up to 6 stops, forward or back.</p>
+        </section>
+        <section class="case">
+          <div data-pic="true"></div>
+          <h3 class="good">It was the truth</h3>
+          <p><b>The player</b> moves and rolls again. First Class!</p>
+          <p><b>Every friend who called</b> misses <b data-rule="wrong">1</b> turn. The police have some questions.</p>
+        </section>
+        <section class="case">
+          <div data-pic="quiet"></div>
+          <h3>Not enough calls</h3>
+          <p><b>The player</b> moves the number they said.</p>
+          <p><b>The police</b> stay home. Nobody finds out if it was a lie.</p>
+        </section>
+      </div>
+      <section class="example">
+        <h3>One turn with Rahim and Sumi</h3>
+        <div data-pic="example"></div>
+        <ul class="list">
+          <li>Rahim is in Seoul, stop 43. Rahim rolls a <i data-die="2" data-red></i> and says <i data-die="5"></i>.</li>
+          <li><b>Nobody calls:</b> Rahim goes 5 stops forward, to Chongqing.</li>
+          <li><b>Sumi calls 999:</b> it was a lie. Rahim goes 5 stops back, to Kaohsiung, and sits in jail for <b data-rule="jail">3</b> turns. Sumi may move up to 6 stops.</li>
+          <li><b>But what if the 5 was real?</b> Rahim goes to Chongqing and rolls again. Sumi misses <b data-rule="wrong">1</b> turn.</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <div class="leg" data-stop="9" data-art="minar"></div>
+
+  <section class="pass gold" id="first">
+    <div class="main">
+      <div class="pic" data-pic="first"></div>
+      <div>
+        <h2>First Class: roll again</h2>
+        <p>You roll again when:</p>
+        <ul class="list">
+          <li>your number is a <i data-die="6"></i> and nobody stops you, or</li>
+          <li>you told the truth and friends called 999.</li>
+        </ul>
+        <p><b>Three 6s in one turn</b> <span class="trio"><i data-die="6"></i> <i data-die="6"></i> <i data-die="6"></i></span> cancel the whole turn. You go back to where the turn started.</p>
+      </div>
+    </div>
+    <div class="stub"><p><span>In one turn</span><b>3 rolls at most</b></p></div>
+  </section>
+
+  <div class="leg" data-stop="26" data-art="kangaroo"></div>
+
+  <section class="pass" id="stuck">
+    <div class="main full">
+      <h2>Cities where you get stuck</h2>
+      <p>Red stops with a lock are trouble. They stop you only when you land on them. Passing by is safe.</p>
+      <div class="cols">
+        <div>
+          <h3><b data-rule="stuck">24</b> cities: roll the right number</h3>
+          <p>The card shows the number that gets you out. You may lie to leave, but not in Agra.</p>
+          <p><b class="bad">Caught lying there:</b> <b data-rule="stuckJail">5</b> turns in jail, and you are still stuck.</p>
+          <p>Tamanrasset, in the Sahara, needs two 6s.</p>
+        </div>
+        <div>
+          <h3><b data-rule="rest">5</b> cities: a short stop</h3>
+          <p>You miss 1 turn. Then you go on.</p>
+        </div>
+      </div>
+      <div class="hand" data-cards="Sydney,Tokyo,Chengdu"></div>
+      <p><a class="btn" href="cards.html"><span>See all <b data-rule="cards">29</b> city cards</span></a></p>
+    </div>
+  </section>
+
+  <div class="leg" data-stop="100" data-art="volcano"></div>
+
+  <section class="pass" id="jumps">
+    <div class="main full">
+      <h2>Ladders and jumps back</h2>
+      <p>Land on one of these cities and you travel at once. Friends know the ladders too, so they look twice when your number reaches one.</p>
+      <div class="cols" data-jumps></div>
+    </div>
+  </section>
+
+  <div class="leg" data-stop="194" data-sign="arriving"></div>
+
+  <section class="pass" id="makkah">
+    <div class="main">
+      <div class="pic" data-pic="arrive"></div>
+      <div>
+        <h2>Arriving in Makkah</h2>
+        <p>Nobody lies on the way to Madinah and Makkah. On the last <b data-rule="last">7</b> stops everybody sees your dice, and you move what you roll.</p>
+        <p><b>You need the exact number.</b> In Tabuk, only a real <i data-die="2"></i> takes you to Makkah. Too much? You stay and try again next turn.</p>
+        <p><b>The first player in Makkah wins.</b> Then everybody votes: finish here, or play on for 2nd and 3rd place.</p>
+      </div>
+    </div>
+    <div class="stub"><p><span>Can you lie?</span><b class="no">No</b></p><p><span>Can friends call 999?</span><b class="no">No</b></p></div>
+  </section>
+
+  <section class="small" id="more">
+    <h2>Good to know</h2>
+    <dl>
+      <div><dt>In jail?</dt><dd>You don’t roll, but you can still call 999.</dd></div>
+      <div><dt>Time</dt><dd>You have <b data-rule="choose">2</b> minutes to pick a number or to vote. No tap means you believe. The host can press Skip.</dd></div>
+      <div><dt>The prize for catching a liar</dt><dd>It never takes you to a red, green or gold stop. In the visa line you get one more try for the visa instead. In jail or stuck, there is no prize.</dd></div>
+      <div><dt>Back in Dhaka?</dt><dd>A liar who falls back to Dhaka or further needs a new visa.</dd></div>
+      <div><dt>Need a break?</dt><dd>Tap the pause button on your phone. In a big group, some friends must agree.</dd></div>
+      <div><dt>Away for 3 rounds?</dt><dd>You are on hold and the game goes on. Tap “I am back” when you return.</dd></div>
+      <div><dt>Late?</dt><dd>You can join any time. You start in the visa line.</dd></div>
+      <div><dt>Looking ahead</dt><dd>The host screen always shows the next red and green stops. Look there before you say a number.</dd></div>
+    </dl>
+    <p class="links"><a class="btn red" href="./">Open the game</a><a class="btn" href="cards.html">City cards</a><button class="btn" data-print>Print the rulebook</button></p>
+  </section>
+</main>
+
+<script src="js/route.js?v=9"></script>
+<script src="js/art.js?v=9"></script>
+<script src="js/places.js?v=9"></script>
+<script src="js/stories.js?v=9"></script>
+<script src="js/map.js?v=9"></script>
+<script src="js/flags.js?v=9"></script>
+<script src="js/cards.js?v=9"></script>
+<script src="js/book.js?v=9"></script>
+</body>
+</html>

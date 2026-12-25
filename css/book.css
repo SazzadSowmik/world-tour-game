@@ -271,6 +271,16 @@ body:not(.dealt) .table { pointer-events: none; }
 @media (hover: hover) { .cards .playing:hover { translate: 0 -7px; rotate: 0deg; z-index: 1; } }
 .cards .playing:focus-visible { outline: 3px solid #f7dd95; border-radius: 5.5%; }
 
+/* ---------- the Play button: a red wax seal ---------- */
+.play { position: absolute; top: 20px; right: max(18px, 50vw - 322px); z-index: 7; display: block; color: #f7dd95; text-align: center; text-decoration: none; }
+.wax { display: grid; place-items: center; width: var(--pw, 60px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #c4402c, #8a1d10 62%, #6b130a); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 0 0 3px #6b130a, inset 0 0 0 4.5px #e3bb5c; }
+.wax svg { width: 52%; margin-left: 5%; fill: #f7dd95; }
+.play b { display: block; width: max-content; margin: 3px auto 0; padding: 1px 6px 4px; border-radius: 6px; background: var(--leather); font: 800 17px/1 'Alegreya SC', Alegreya, serif; }
+.play:hover .wax { background: radial-gradient(circle at 35% 28%, #dc5540, #a12615 62%, #7a190d); }
+.in-game .play { position: fixed; }
+.dealt .play { visibility: hidden; }
+.note { position: fixed; left: 50%; bottom: 26px; z-index: 30; width: max-content; max-width: calc(100vw - 32px); transform: translateX(-50%); padding: 12px 22px 14px; border: solid var(--ochre); border-width: 4px 0; background: var(--light); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); font-size: 20px; }
+
 /* ---------- on a phone: one page below the other ---------- */
 @media screen and (max-width: 999.98px) {
   .book { max-width: 660px; margin: 0 auto; padding: 12px 10px 20px; }
@@ -342,6 +352,13 @@ body:not(.dealt) .table { pointer-events: none; }
   .turns button:nth-child(2) { right: max(8px, calc(50vw - var(--w) - 92px)); }
   .turns button:hover { background: #1c5748; }
   .turns button:disabled, .turns button:disabled ~ a { visibility: hidden; }
+  /* the Play button: big on the left of the closed book, small above the arrow when you read */
+  .play { --pw: 56px; position: fixed; top: calc(50% - 126px); left: max(8px, 50vw - var(--w) - 92px); right: auto; width: var(--pw); }
+  .book.shut ~ .play { --free: calc(50vw - var(--w) / 2); --pw: clamp(84px, var(--free) * 0.34, 132px); top: calc(50% - var(--pw) / 2 - 24px); left: calc((var(--free) - var(--pw)) / 2); }
+  .play b { padding: 0; background: none; font-size: 18px; transition: font-size 0.4s; }
+  .book.shut ~ .play b { margin-top: 10px; font-size: 32px; }
+  .ready .play { transition: left 0.66s ease-in-out, top 0.66s ease-in-out, width 0.66s ease-in-out; }
+  .ready .wax { transition: width 0.66s ease-in-out; }
   /* the deck: big next to the closed book, small under the arrow when you read */
   .deck { --side: max(8px, 50vw - var(--w) - 92px); --dw: 52px; --fan: 8deg; position: absolute; z-index: 6; top: calc(50% + 44px); left: calc(50vw + var(--w) - var(--side) - 56px); margin: 0; }
   .ready .deck { transition: left 0.66s ease-in-out, top 0.66s ease-in-out; }
@@ -363,14 +380,14 @@ body:not(.dealt) .table { pointer-events: none; }
 }
 /* the page that turns is taller than the book for a moment: no scroll bar for that */
 @media screen and (min-width: 1000px) and (min-height: 644px) { html, body { overflow: hidden; } }
-@media (prefers-reduced-motion: reduce) { .book, .deck, .pile { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .book, .deck, .pile, .play, .wax { transition: none !important; } }
 
 /* ---------- on paper: A4 on its side, two pages on a sheet. White paper and a light cover, to save ink ---------- */
 @page { size: A4 landscape; margin: 8mm; }
 @media print {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #fff; }
-  .desk, .turns, .links, .deck, .table { display: none; }
+  .desk, .turns, .links, .deck, .table, .play, .note { display: none; }
   .sheet { display: flex; justify-content: center; height: 190mm; align-items: center; break-inside: avoid; break-after: page; }
   .sheet:last-child { break-after: auto; }
   .page { width: 140mm; height: 181mm; font-size: 4.516mm; background: none; border: solid #b08a4a; border-width: 0.3mm; }

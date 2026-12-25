@@ -259,6 +259,13 @@ body.host { background: var(--ink); overflow: hidden; }
 #soundBtn { left: 40px; }
 #menuBtn { left: 5px; }
 #menuBtn, #soundBtn { position: absolute; top: 5px; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.6); font-size: 20px; line-height: 1; z-index: 5; }
+/* the rulebook: a big i next to the small map. The book opens on top of the game */
+#infoBtn { position: absolute; left: 1450px; top: 30px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 6px 0 rgba(21, 23, 26, 0.16); cursor: pointer; }
+#infoBtn:hover { background: var(--ink); color: #fff; }
+#stage.lobby #infoBtn { left: 1824px; top: 40px; }
+#book { position: fixed; inset: 0; z-index: 50; visibility: hidden; background: #14313a; }
+#book.open { visibility: visible; }
+#book iframe { display: block; width: 100%; height: 100%; border: 0; }
 #menu { position: absolute; left: 40px; top: 40px; width: 470px; padding: 30px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 4px var(--ink), 0 14px 0 rgba(21, 23, 26, 0.3);
   display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; z-index: 6; }
 #menu h2 { font-size: 34px; }

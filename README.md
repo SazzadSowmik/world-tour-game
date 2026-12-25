@@ -26,7 +26,7 @@ open it again. The game, the link and the players are still there.
 
 There is nothing to build and nothing to install. It is only files.
 
-After a change, raise the number in `?v=11` in `index.html`, `play.html` and `rules.html`, so browsers do not mix old and new files.
+After a change, raise the number in `?v=12` in `index.html`, `play.html` and `rules.html`, so browsers do not mix old and new files.
 
 ## Phones on any network (the connection helper)
 
@@ -78,6 +78,7 @@ python3 -m http.server 8000 --bind localhost
 | `js/book.js` | the pictures for the rulebook and the cards |
 | `js/turn.js` | turns the pages of the rulebook |
 | `js/deck.js` | deals the city cards and picks them up |
+| `js/play.js` | the Play button in the rulebook: goes to the game, or back to it |
 | `js/flags.js` | the flags next to the city names |
 | `js/sound.js` | the sounds, made with code (no sound files) |
 | `js/places.js` | the landmarks, and where they stand on the map |

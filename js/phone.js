@@ -196,7 +196,7 @@
     if (b.dataset.do === 'join') {
       const n = name.trim().slice(0, 12);
       if (!n) { const i = document.getElementById('name'); i.focus(); i.classList.add('empty'); return; }
-      store.set('name', n); store.set('animal', animal);
+      store.set('name', n); store.set('animal', animal); store.set('last', CODE);      // the rulebook finds the way back with it
       send({ t: 'join', name: n, animal });
     } else if (b.dataset.do === 'spot') {
       const n = +b.dataset.n; pick = pick === n ? 0 : n; return render();

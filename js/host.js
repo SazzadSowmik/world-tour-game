@@ -106,6 +106,7 @@
   const place = n => (n ? n + ' ' + R.stops[n].name : 'Visa line');
 
   const FIT = [612, 78, 1438, 862], FREE = [548, 6, 1508, 934];       // where the road goes; the tickets cover the rest
+  const INFO = [1444, 24, 1512, 94];                                      // the i button: nothing of the road goes under it
   const SR = 20, FONT = 23, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const hit = (b, list) => list.reduce((s, c) => s + Math.max(0, Math.min(b[2], c[2]) - Math.max(b[0], c[0])) * Math.max(0, Math.min(b[3], c[3]) - Math.max(b[1], c[1])), 0);
   const outside = b => (b[0] < FREE[0] || b[2] > FREE[2] || b[1] < FREE[1] || b[3] > FREE[3] ? 1e6 : 0);
@@ -154,10 +155,12 @@
       for (const s of N) {
         if (i < 2700) { s.X += (s.tx - s.X) * 0.03; s.Y += (s.ty - s.Y) * 0.03; }
         s.X = Math.min(FREE[2] - SR - 8, Math.max(FREE[0] + SR + 8, s.X)); s.Y = Math.min(FREE[3] - SR - 8, Math.max(FREE[1] + SR + 8, s.Y));
+        const dx = s.X - (INFO[0] - SR - 6), dy = INFO[3] + SR + 6 - s.Y;             // not under the i button: go left or down, the shorter way
+        if (dx > 0 && dy > 0) { if (dx < dy) s.X -= dx; else s.Y += dy; }
       }
     }
     const G = n => at[n] || { X: sx(BX[n]), Y: sy(BY[n]) };
-    const box = P.map(s => { const r = s.near ? SR + 3 : 12; return [s.X - r, s.Y - r, s.X + r, s.Y + r]; }), hard = box.slice(), soft = [], road = [];
+    const box = P.map(s => { const r = s.near ? SR + 3 : 12; return [s.X - r, s.Y - r, s.X + r, s.Y + r]; }).concat([INFO]), hard = box.slice(), soft = [], road = [];
     for (let n = from; n < to; n++) { const p = G(n), s = G(n + 1); for (let i = 0.04; i < 1; i += 0.04) road.push([p.X + (s.X - p.X) * i, p.Y + (s.Y - p.Y) * i]); }
     const cross = b => road.filter(s => s[0] > b[0] - 4 && s[0] < b[2] + 4 && s[1] > b[1] - 3 && s[1] < b[3] + 3).length;
     const far = (b, s) => Math.hypot(Math.max(b[0] - s.X, 0, s.X - b[2]), Math.max(b[1] - s.Y, 0, s.Y - b[3]));
@@ -749,7 +752,7 @@
   function drawLobby() {
     const n = S.players.length;
     put($('lobby'), '<div class="sheet">' + SHEET + '<div class="left"><p class="eyebrow">Dhaka to Makkah · ' + R.MAKKAH + ' stops · 2 to 16 players</p><h1>World Tour</h1>' +
-      '<p class="lead">Roll in secret. Say any number you like. Friends who call your lie send you back. <a href="rules.html" target="_blank" rel="noopener">Read the rulebook</a></p><div class="seats">' +
+      '<p class="lead">Roll in secret. Say any number you like. Friends who call your lie send you back. <a href="rules.html" data-do="book">Read the rulebook</a></p><div class="seats">' +
       (n ? S.players.map(p => '<div class="seat">' + A.animal(p.animal, 92) + '<b>' + esc(p.name) + '</b>' + (p.bot ? '<span>robot</span>' : '') + '<button data-do="out" data-id="' + p.id + '" aria-label="Take ' + esc(p.name) + ' out">×</button></div>').join('')
         : '<p class="empty">Nobody is here yet. Friends join with the link or the QR code.</p>') +
       '</div><div class="buttons"><button class="btn" data-do="robot"' + (n >= Rules.MAX_PLAYERS ? ' disabled' : '') + '>Add a robot</button><button class="btn red" data-do="start"' + (n < 2 ? ' disabled' : '') + '>' + (n < 2 ? '2 players needed' : 'Start the trip') + '</button></div></div>' +
@@ -763,7 +766,7 @@
   }
   const drawSound = () => { $('soundBtn').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="' + (Sound.on ? 'M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' : 'M16 9l6 6M22 9l-6 6') + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; $('soundBtn').setAttribute('aria-label', Sound.on ? 'Turn the sound off' : 'Turn the sound on'); };
   function drawMenu() {
-    $('menu').innerHTML = '<h2>Game ' + code + '</h2>' + invite() + '<button class="btn" data-do="sound">Sound: ' + (Sound.on ? 'on' : 'off') + '</button><a class="btn" href="rules.html" target="_blank" rel="noopener">Rulebook</a><button class="btn" data-do="full">Full screen</button><button class="btn" data-do="again">End this game</button><button class="btn" data-do="close">Close</button>';
+    $('menu').innerHTML = '<h2>Game ' + code + '</h2>' + invite() + '<button class="btn" data-do="sound">Sound: ' + (Sound.on ? 'on' : 'off') + '</button><button class="btn" data-do="book">Rulebook</button><button class="btn" data-do="full">Full screen</button><button class="btn" data-do="again">End this game</button><button class="btn" data-do="close">Close</button>';
   }
 
   // A new game with the same friends and the same link
@@ -774,6 +777,18 @@
     queue = []; lastSeq = 0; news = null; tally = null; lit = null; S = null; L = null;
     changed();
   }
+
+  // The rulebook lies on top of the game, and the game goes on under it. The Play button in the book closes it.
+  // The book stays loaded, so it opens again on the same page.
+  function book(open) {
+    const el = $('book');
+    if (open && !el.firstChild) el.innerHTML = '<iframe src="rules.html" title="Rulebook"></iframe>';
+    el.classList.toggle('open', open); el.inert = !open; $('stage').inert = open;
+    if (open) { $('menu').hidden = true; el.firstChild.focus(); } else $('infoBtn').focus({ preventScroll: true });
+  }
+  addEventListener('message', e => { const f = $('book').firstChild; if (f && e.source === f.contentWindow && e.data === 'wt.play') book(false); });
+  // A rulebook in another tab asks if a game is open, before it opens a second one
+  if (window.BroadcastChannel) { const ask = new BroadcastChannel('wt.host'); ask.onmessage = e => { if (e.data === 'anybody') ask.postMessage('here'); }; }
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
@@ -790,6 +805,7 @@
     } else if (what === 'again') { if (G.phase === 'over' || G.phase === 'lobby' || confirm('End this game and go back to the start?')) { $('menu').hidden = true; again(); } }
     else if (what === 'menu') { drawMenu(); $('menu').hidden = !$('menu').hidden; }
     else if (what === 'close') $('menu').hidden = true;
+    else if (what === 'book') { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); book(true); }
     else if (what === 'sound') { Sound.toggle(); drawSound(); if (!$('menu').hidden) drawMenu(); sound('tap'); }
     else if (what === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); $('menu').hidden = true; }
   });

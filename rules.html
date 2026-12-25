@@ -9,11 +9,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/alegreya-sc.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/book.css?v=11">
+<link rel="stylesheet" href="css/book.css?v=12">
 </head>
 <body>
 <!-- The rulebook, an open book with two pages side by side. The words are here.
-     js/book.js adds the pictures, js/turn.js turns the pages, js/deck.js deals the city cards. On a phone the pages are one below the other.
+     js/book.js adds the pictures, js/turn.js turns the pages, js/deck.js deals the city cards, js/play.js goes to the game. On a phone the pages are one below the other.
      Every <section class="page"> is one page: the first is the cover, then left, right, left, right. A <div class="sheet"> is what you see at once, and one sheet of paper.
      data-rule="…" marks a number that comes from the rules. test/rules.test.js checks that the book and the game say the same. -->
 <div class="desk" data-pic="desk"></div>
@@ -229,7 +229,7 @@
       <div><dt>Late?</dt><dd>You can join any time. You start in the visa line.</dd></div>
       <div><dt>Looking ahead</dt><dd>The host screen always shows the next red and green stops. Look there before you say a number.</dd></div>
     </dl>
-    <p class="links"><a class="btn red" href="./">Open the game</a><a class="btn" href="#cards" data-deck>City cards</a><button class="btn" data-print>Print the rulebook</button></p>
+    <p class="links"><a class="btn red" href="./" data-play>Play</a><a class="btn" href="#cards" data-deck>City cards</a><button class="btn" data-print>Print the rulebook</button></p>
   </section>
   </div>
 </main>
@@ -239,6 +239,8 @@
   <button data-turn="1" aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
   <a href="#contents" title="Contents" aria-label="Contents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1M10 6h10M4 12h1M10 12h10M4 18h1M10 18h10"/></svg></a>
 </nav>
+<a class="play" href="./" data-play><span class="wax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span><b>Play</b></a>
+<p class="note" role="status" hidden></p>
 
 <!-- The city cards, on the table. The words are in js/cards.js, the dice in js/route.js, the pictures in js/stories.js. -->
 <section class="table" id="cards" role="dialog" aria-modal="true" aria-label="City cards" tabindex="-1" hidden>
@@ -258,15 +260,16 @@
   </div>
 </section>
 
-<script src="js/route.js?v=11"></script>
-<script src="js/art.js?v=11"></script>
-<script src="js/places.js?v=11"></script>
-<script src="js/stories.js?v=11"></script>
-<script src="js/map.js?v=11"></script>
-<script src="js/flags.js?v=11"></script>
-<script src="js/cards.js?v=11"></script>
-<script src="js/book.js?v=11"></script>
-<script src="js/turn.js?v=11"></script>
-<script src="js/deck.js?v=11"></script>
+<script src="js/route.js?v=12"></script>
+<script src="js/art.js?v=12"></script>
+<script src="js/places.js?v=12"></script>
+<script src="js/stories.js?v=12"></script>
+<script src="js/map.js?v=12"></script>
+<script src="js/flags.js?v=12"></script>
+<script src="js/cards.js?v=12"></script>
+<script src="js/book.js?v=12"></script>
+<script src="js/turn.js?v=12"></script>
+<script src="js/play.js?v=12"></script>
+<script src="js/deck.js?v=12"></script>
 </body>
 </html>

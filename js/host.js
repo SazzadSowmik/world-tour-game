@@ -751,7 +751,7 @@
     '<path d="M26 0H980A20 20 0 0 0 1020 0H1474Q1500 0 1500 26V794Q1500 820 1474 820H1020A20 20 0 0 0 980 820H26Q0 820 0 794V26Q0 0 26 0Z" fill="#ffffff"/><path d="M1000 36V784" stroke="#b4babf" stroke-width="3" stroke-dasharray="10 9"/></svg>';
   function drawLobby() {
     const n = S.players.length;
-    put($('lobby'), '<div class="sheet">' + SHEET + '<div class="left"><p class="eyebrow">Dhaka to Makkah · ' + R.MAKKAH + ' stops · 2 to 16 players</p><h1>World Tour</h1>' +
+    put($('lobby'), '<div class="sheet">' + SHEET + '<div class="left"><p class="eyebrow">Dhaka to Makkah · ' + R.MAKKAH + ' stops · 2 to 16 players</p><h1>World Tour</h1>' + Beta() +
       '<p class="lead">Roll in secret. Say any number you like. Friends who call your lie send you back. <a href="rules.html" data-do="book">Read the rulebook</a></p><div class="seats">' +
       (n ? S.players.map(p => '<div class="seat">' + A.animal(p.animal, 92) + '<b>' + esc(p.name) + '</b>' + (p.bot ? '<span>robot</span>' : '') + '<button data-do="out" data-id="' + p.id + '" aria-label="Take ' + esc(p.name) + ' out">×</button></div>').join('')
         : '<p class="empty">Nobody is here yet. Friends join with the link or the QR code.</p>') +

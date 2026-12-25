@@ -24,6 +24,7 @@
   /* ---------- the parts of a ticket ---------- */
   const info = '<button class="info" data-do="book" aria-label="Rulebook"><i>' + A.icon('info', 18) + '</i></button>';
   const ticket = (top, act) => '<div class="top">' + info + top + '</div><div class="tear"></div><div class="act">' + act + '</div>';
+  const door = (top, act) => ticket(Beta() + top, act);                   // before you are in the game: with the Closed Beta sticker
   const who = (me, pause) => '<div class="who">' + A.animal(me.animal, 44) + '<span>' + esc(me.name) + '</span>' +
     (pause ? '<button class="pause" data-a=\'{"a":"pause"}\' aria-label="Ask for a pause">' + A.icon('pause', 22) + '</button>' : '') + '</div>';
   const mid = (...parts) => '<div class="mid">' + parts.join('') + '</div>';
@@ -42,8 +43,8 @@
   /* ---------- which screen? ---------- */
   // Returns { kind, html, timed }. kind names the screen, timed shows the time bar.
   function screen() {
-    if (!CODE) return { kind: 'nocode', html: ticket(mid(h('No game here'), note('Ask your host for the invitation link.')), '') };
-    if (!msg) return { kind: 'wait', html: ticket(mid(h(line === 'nogame' ? 'Cannot find the game' : slow ? 'Still connecting' : 'Connecting'),
+    if (!CODE) return { kind: 'nocode', html: door(mid(h('No game here'), note('Ask your host for the invitation link.')), '') };
+    if (!msg) return { kind: 'wait', html: door(mid(h(line === 'nogame' ? 'Cannot find the game' : slow ? 'Still connecting' : 'Connecting'),
       note(line === 'nogame' ? 'Is the host screen open? Trying again.' : slow ? 'Use the same Wi-Fi as the laptop. If you have a VPN, turn it off.' : 'Game ' + esc(CODE))), '') };
     const v = msg.v, me = v.players.find(p => p.id === v.me);
     if (!me) return joinScreen(v);
@@ -117,10 +118,10 @@
 
   function joinScreen(v) {
     const free = msg.free || [];
-    if (v.phase === 'over') return { kind: 'late', html: ticket(mid(h('The trip is over'), note('Ask your host for a new game.')), '') };
-    if (!free.length) return { kind: 'full', html: ticket(mid(h('The game is full'), note('16 players are already in.')), '') };
+    if (v.phase === 'over') return { kind: 'late', html: door(mid(h('The trip is over'), note('Ask your host for a new game.')), '') };
+    if (!free.length) return { kind: 'full', html: door(mid(h('The game is full'), note('16 players are already in.')), '') };
     if (!free.includes(animal)) animal = free[Math.floor(Math.random() * free.length)];
-    return { kind: 'join', html: ticket(
+    return { kind: 'join', html: door(
       mid('<button class="pick" data-do="animal">' + A.animal(animal, 236) + '<span>Tap to change</span></button>'),
       '<div class="field"><label for="name">Passenger</label><input id="name" type="text" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Your name"></div>' +
       '<button class="btn red" data-do="join">Join</button>') };

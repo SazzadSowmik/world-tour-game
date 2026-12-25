@@ -13,6 +13,10 @@ h1, h2, p { margin: 0; }
 svg { display: block; flex: none; }
 [hidden] { display: none !important; }
 
+/* the Closed Beta sticker (js/beta.js). Only a picture: a click goes through it */
+.beta { display: block; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(21, 23, 26, 0.28)); }
+.beta svg { width: 100%; height: auto; }
+
 /* ---------- 2. the phone page ---------- */
 body.phone { background: var(--paper); overflow: hidden; }
 .phone #app { height: 100%; height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column;
@@ -37,6 +41,8 @@ body.phone { background: var(--paper); overflow: hidden; }
 /* the i opens the rulebook: small and quiet, on every screen in the same place */
 .phone .info { position: absolute; top: 18px; right: 14px; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; }
 .phone .info i { width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+/* the sticker is only on the screens before you are in */
+.phone .beta { position: absolute; top: 20px; left: 16px; width: 122px; transform: rotate(-4deg); }
 .phone #book { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 .phone .mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(24px, 3dvh); text-align: center; }
 .phone h1 { font-size: 33px; font-weight: 700; line-height: 1.1; letter-spacing: -0.5px; overflow-wrap: anywhere; }
@@ -85,6 +91,7 @@ body.phone { background: var(--paper); overflow: hidden; }
 .phone .spot.none { visibility: hidden; }
 /* very small phones: smaller words, so nothing runs into the name at the top */
 @media (max-height: 640px) {
+  .phone .beta { top: 10px; left: 12px; width: 100px; }
   .phone h1 { font-size: 26px; }
   .phone .mid { gap: 10px; }
   .phone .trip { gap: 2px; font-size: 18px; }
@@ -277,6 +284,10 @@ body.host { background: var(--ink); overflow: hidden; }
 #infoBtn { position: absolute; left: 1450px; top: 30px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 6px 0 rgba(21, 23, 26, 0.16); cursor: pointer; }
 #infoBtn:hover { background: var(--ink); color: #fff; }
 #stage.lobby #infoBtn { left: 1824px; top: 40px; }
+/* the sticker: big next to the title, small above the ticket during the game */
+.sheet .left .beta { position: absolute; left: 640px; top: 74px; width: 290px; transform: rotate(-6deg); }
+#betaTag { position: absolute; left: 84px; top: 2px; z-index: 5; width: 140px; transform: rotate(-2deg); }
+#stage.lobby #betaTag { display: none; }
 #book { position: fixed; inset: 0; z-index: 50; visibility: hidden; background: #14313a; }
 #book.open { visibility: visible; }
 #book iframe { display: block; width: 100%; height: 100%; border: 0; }

@@ -110,7 +110,11 @@ h3.plain { color: var(--ink); }
 h1 { font-size: 5em; line-height: 0.86; letter-spacing: -0.015em; color: #f0cf7c; text-shadow: 0 0.02em 0 #7d5a17, 0 0.045em 0.05em rgba(0, 0, 0, 0.6); }
 .sub { font: 800 1.9em/1 'Alegreya SC', Alegreya, serif; }
 .globe { width: 19.5em; max-width: 100%; }
+.globe { position: relative; }
 .globe svg { mix-blend-mode: normal !important; filter: none !important; }
+/* the Closed Beta sticker (js/beta.js) */
+.beta { position: absolute; right: -1.2em; bottom: 0.7em; width: 9.6em; transform: rotate(-8deg); filter: drop-shadow(0 0.12em 0.16em rgba(0, 0, 0, 0.5)); }
+.beta svg { display: block; width: 100%; height: auto; }
 .cover .lead { max-width: 21em; color: #f3dfae; font-size: 1.2em; line-height: 1.28; text-wrap: balance; }
 
 /* ---------- the first pages ---------- */

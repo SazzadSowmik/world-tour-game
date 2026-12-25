@@ -13,8 +13,16 @@
   const tone = n => { const s = R.special[n]; return s ? (s.to > n ? GOOD : RED) : n === R.DELHI ? GOLD : '#ffffff'; };
   const dark = n => tone(n) === '#ffffff' || tone(n) === GOLD;
   let clip = 0;
-  // A picture with round corners
-  const frame = (w, h, inner, bg) => { const id = 'c' + (++clip); return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><defs><clipPath id="' + id + '"><rect width="' + w + '" height="' + h + '" rx="14"/></clipPath></defs><g clip-path="url(#' + id + ')"><rect width="' + w + '" height="' + h + '" fill="' + (bg || '#e8edf0') + '"/>' + inner + '</g></svg>'; };
+  // The edge of a painted picture: a little rough, like paint on old paper. sides: which of the four are rough (top, right, bottom, left)
+  function edge(w, h, sides) {
+    let seed = w * 31 + h * 7, d = 4; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, p = [];
+    [[0, 0, w, 0, 0, 1], [w, 0, w, h, -1, 0], [w, h, 0, h, 0, -1], [0, h, 0, 0, 1, 0]].forEach(([x, y, x2, y2, nx, ny], i) => {
+      const n = Math.round(Math.hypot(x2 - x, y2 - y) / 9);
+      for (let j = 0; j < n; j++) { d = Math.max(1, Math.min(10, d + (rnd() - 0.5) * 7)); const k = sides[i] ? d : 0, t = j / n; p.push((x + (x2 - x) * t + nx * k).toFixed(1) + ' ' + (y + (y2 - y) * t + ny * k).toFixed(1)); }
+    });
+    return 'M' + p.join('L') + 'Z';
+  }
+  const frame = (w, h, inner, bg, sides) => { const id = 'c' + (++clip); return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + edge(w, h, sides || [1, 1, 1, 1]) + '"/></clipPath></defs><g clip-path="url(#' + id + ')"><rect width="' + w + '" height="' + h + '" fill="' + (bg || '#e8edf0') + '"/>' + inner + '</g></svg>'; };
 
   /* ---------- small maps, on the real map of the world ---------- */
   const px = lon => (lon + 134) / 298 * 1848, py = lat => (77.5 - lat) / 135 * 878;
@@ -30,12 +38,30 @@
       Object.keys(p).map(n => circle(+n, p[n][0], p[n][1], 15)).join('') +
       Object.keys(names).map(n => halo((p[n][0] + names[n][0]).toFixed(1), (p[n][1] + names[n][1]).toFixed(1), R.stops[n].name, 20, names[n][2])).join(''), SEA);
   }
+  const line = 'M' + R.stops.slice(1).map(s => px(s.lon).toFixed(0) + ' ' + py(s.lat).toFixed(0)).join('L');
+  const small = fill => M.small.map((d, i) => '<path d="' + d + '" fill="' + (fill || M.colors[i]) + '"/>').join('');
+  // The compass rose: eight points around the middle of a circle with radius 100
+  const spike = (a, r, w) => { const q = (b, k) => (Math.sin(b) * k).toFixed(1) + ' ' + (-Math.cos(b) * k).toFixed(1); return ['M0 0L' + q(a, r) + 'L' + q(a - Math.PI / 4, w) + 'Z', 'M0 0L' + q(a, r) + 'L' + q(a + Math.PI / 4, w) + 'Z']; };
+  const rose = (ink, paper) => [1, 3, 5, 7].map(i => spike(i * Math.PI / 4, 66, 20)).concat([0, 2, 4, 6].map(i => spike(i * Math.PI / 4, 100, 22))).map(p => '<path d="' + p[0] + '" fill="' + ink + '"/><path d="' + p[1] + '" fill="' + paper + '" stroke="' + ink + '" stroke-width="1.5" stroke-linejoin="round"/>').join('');
   function world() {
-    const route = 'M' + R.stops.slice(1).map(s => px(s.lon).toFixed(0) + ' ' + py(s.lat).toFixed(0)).join('L');
-    return '<svg viewBox="0 20 1848 850" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The road from Dhaka to Makkah on the world map">' + M.small.map((d, i) => '<path d="' + d + '" fill="' + M.colors[i] + '"/>').join('') +
-      '<path d="' + route + '" fill="none" stroke="#ffffff" stroke-width="9" stroke-linejoin="round"/><path d="' + route + '" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="9 7"/>' +
-      Object.keys(R.special).map(n => '<circle cx="' + px(R.stops[n].lon).toFixed(0) + '" cy="' + py(R.stops[n].lat).toFixed(0) + '" r="9" fill="' + tone(+n) + '" stroke="#ffffff" stroke-width="3.5"/>').join('') +
-      [1, R.MAKKAH].map(n => '<circle cx="' + px(R.stops[n].lon).toFixed(0) + '" cy="' + py(R.stops[n].lat).toFixed(0) + '" r="12" fill="' + GOLD + '" stroke="' + INK + '" stroke-width="4"/>').join('') + '</svg>';
+    const grid = [-120, -90, -60, -30, 0, 30, 60, 90, 120, 150].map(a => 'M' + px(a).toFixed(0) + ' 0V900').join('') + [60, 30, 0, -30].map(a => 'M0 ' + py(a).toFixed(0) + 'H1848').join('');
+    return '<svg viewBox="0 6 1848 870" role="img" aria-label="The road from Dhaka to Makkah on the world map"><defs><clipPath id="wm"><path d="' + edge(1848 / 3, 876 / 3, [0, 0, 1, 0]) + '" transform="scale(3)"/></clipPath></defs><g clip-path="url(#wm)"><rect width="1848" height="876" fill="#b9d3cf"/><path d="' + grid + '" stroke="#7d9d9c" stroke-width="2" fill="none"/>' + small() +
+      '<path d="' + line + '" fill="none" stroke="#fdf6e3" stroke-width="13" stroke-linejoin="round"/><path d="' + line + '" fill="none" stroke="#3a1f14" stroke-width="5" stroke-linejoin="round" stroke-dasharray="12 9"/>' +
+      Object.keys(R.special).map(n => '<circle cx="' + px(R.stops[n].lon).toFixed(0) + '" cy="' + py(R.stops[n].lat).toFixed(0) + '" r="11" fill="' + tone(+n) + '" stroke="#fdf6e3" stroke-width="4"/>').join('') +
+      [1, R.MAKKAH].map(n => '<circle cx="' + px(R.stops[n].lon).toFixed(0) + '" cy="' + py(R.stops[n].lat).toFixed(0) + '" r="16" fill="' + GOLD + '" stroke="' + INK + '" stroke-width="5"/>').join('') + at(170, 660, 1.25, rose('#5b3a22', '#f3e6c6')) + '</g></svg>';
+  }
+  // The world as a golden globe, for the cover. The middle is between Dhaka and Makkah.
+  function globe() {
+    const D = Math.PI / 180, L0 = 66 * D, P0 = 20 * D, r = 150;
+    const see = (lon, lat) => { const l = lon * D - L0, p = lat * D, c = Math.sin(P0) * Math.sin(p) + Math.cos(P0) * Math.cos(p) * Math.cos(l); let x = Math.cos(p) * Math.sin(l), y = Math.cos(P0) * Math.sin(p) - Math.sin(P0) * Math.cos(p) * Math.cos(l); if (c < 0) { const k = Math.hypot(x, y) || 1; x /= k; y /= k; } return [x * r, -y * r, c >= 0]; };
+    const xy = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+    const land = M.land.map(l => l[2].split('Z').map(part => { const pts = part.replace('M', '').split('L').map(t => t.trim().split(' ').map(Number)).filter(t => t.length === 2 && !isNaN(t[1])).map(([x, y]) => see(x / 1848 * 298 - 134, 77.5 - y / 878 * 135)); return pts.some(q => q[2]) ? 'M' + pts.map(xy).join('L') + 'Z' : ''; }).join('')).join('');
+    const run = pts => { let d = '', pen = false; pts.forEach(q => { if (q[2]) d += (pen ? 'L' : 'M') + xy(q); pen = q[2]; }); return d; };
+    const lines = Array.from({ length: 12 }, (_, i) => run(Array.from({ length: 57 }, (_, j) => see(i * 30 - 180, -84 + j * 3)))).join('') + [-60, -30, 0, 30, 60].map(a => run(Array.from({ length: 121 }, (_, j) => see(j * 3 - 180, a)))).join('');
+    const ticks = Array.from({ length: 72 }, (_, i) => { const a = i * 5 * D, b = i % 6 ? 176 : 172; return 'M' + (Math.sin(a) * b).toFixed(1) + ' ' + (-Math.cos(a) * b).toFixed(1) + 'L' + (Math.sin(a) * 182).toFixed(1) + ' ' + (-Math.cos(a) * 182).toFixed(1); }).join('');
+    const G = '#e3bb5c', dot = n => { const q = see(R.stops[n].lon, R.stops[n].lat); return '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="7" fill="#fff3cf" stroke="#0f2f26" stroke-width="3"/>'; };
+    return '<svg viewBox="-262 -262 524 524" role="img" aria-label="A golden globe with the road from Dhaka to Makkah"><defs><clipPath id="gl"><circle r="150"/></clipPath></defs><g transform="scale(2.5)">' + rose('#c9993c', '#17443a') + '</g><circle r="190" fill="#123b31" stroke="' + G + '" stroke-width="3"/><path d="' + ticks + '" stroke="' + G + '" stroke-width="2"/><circle r="164" fill="none" stroke="' + G + '" stroke-width="1.5"/><circle r="150" fill="#0f332a"/>' +
+      '<g clip-path="url(#gl)"><path d="' + lines + '" fill="none" stroke="' + G + '" stroke-width="0.8" stroke-opacity="0.45"/><path d="' + land + '" fill="' + G + '" stroke="#0f332a" stroke-width="0.7"/><path d="' + run(R.stops.slice(1).map(s => see(s.lon, s.lat))) + '" fill="none" stroke="#7d1f12" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="5 3.5"/></g><circle r="150" fill="none" stroke="' + G + '" stroke-width="3"/>' + dot(1) + dot(R.MAKKAH) + '</svg>';
   }
 
   /* ---------- the pictures ---------- */
@@ -44,13 +70,22 @@
   const lamp = (x, y, k) => at(x, y, k, '<path d="M12 36V26a12 12 0 0 1 24 0v10z" fill="' + RED + '"/><path d="M24 14a12 12 0 0 1 12 12v10H24z" fill="#a82510"/><rect x="7" y="36" width="34" height="7" rx="2" fill="#aeb6bc"/><path d="M24 3v6M7 9l4 5M41 9l-4 5M2 24h5M41 24h5" stroke="' + RED + '" stroke-width="3" stroke-linecap="round"/>');
   const bars = (w, h) => '<path d="' + [0.1, 0.3, 0.5, 0.7, 0.9].map(u => 'M' + (w * u).toFixed(0) + ' 0V' + h).join('') + 'M0 24H' + w + 'M0 ' + (h - 24) + 'H' + w + '" stroke="' + INK + '" stroke-width="9"/>';
   const PICTURE = {
-    world,
+    world, globe,
+    desk: () => '<svg viewBox="0 20 1848 850" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + small('#1b3f49') + '</svg>',
+    // Night. The police car shines its light on somebody who says a 5.
+    night() {
+      const city = [[0, 70, 46], [40, 44, 40], [84, 92, 54], [132, 60, 38], [176, 84, 60], [232, 38, 42], [270, 74, 50], [324, 52, 44], [372, 88, 56], [424, 62, 40], [468, 34, 46], [512, 78, 50], [566, 56, 60]];
+      return frame(620, 344, '<g transform="translate(0 30)"><circle cx="520" cy="58" r="28" fill="#f3e3b0"/><circle cx="532" cy="50" r="25" fill="#223250"/>' + [[60, 30], [130, 56], [212, 24], [300, 46], [372, 20], [430, 66], [590, 104], [24, 92]].map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.2" fill="#f3e3b0"/>').join('') +
+        city.map(([x, y, w], i) => '<path d="M' + x + ' ' + (y + 60) + 'H' + (x + w) + 'V240H' + x + 'Z" fill="' + (i % 2 ? '#2f4266' : '#293a5b') + '"/>' + [0, 1, 2, 3, 4, 5, 6, 7].filter(j => (i * 5 + j * 3) % 4 === 0).map(j => '<rect x="' + (x + 8 + (j % 2) * (w / 2 - 4)) + '" y="' + (y + 72 + Math.floor(j / 2) * 22) + '" width="8" height="11" fill="#f0c65a"/>').join('')).join('') +
+        '<path d="M0 226H620V300H0Z" fill="#3a4350"/><path d="M0 270H620" stroke="#e9dcb8" stroke-width="4" stroke-dasharray="34 26"/><path d="M452 206L60 120V268L452 236Z" fill="#ffe9a3" fill-opacity="0.32"/>' +
+        beast('Tiger', 96, 118, 132) + bubble(232, 84, 82, 82, 'M246 146L222 172L264 162Z').replace(/#ffffff/g, '#fffaf0') + die(5, 246, 98, 54) + at(446, 140, 1.12, A.pic('carWhite')) + lamp(476, 86, 1.36) + '<path d="M0 300H620V340H0Z" fill="#3a4350"/></g>', '#223250', [0, 0, 1, 0]);
+    },
     roll: () => frame(240, 170, phone(78, 14, 84, at(20, 50, 0.6, A.dieShapes(2, RED, '#ffffff')) + text(50, 134, 'Secret', 17, MUTE, 'middle')), '#dfe9ee'),
     say: () => frame(240, 170, bubble(118, 22, 100, 100, 'M122 74L102 90L122 100Z') + die(5, 132, 36, 72) + beast('Tiger', 8, 58, 108), '#f3dfb4'),
     call: () => frame(240, 170, phone(22, 14, 84, text(50, 42, 'Is it a lie?', 13, INK, 'middle', 700) + '<rect x="15" y="60" width="70" height="36" rx="5" fill="#ffffff" stroke="' + INK + '" stroke-width="2"/>' + text(50, 83, 'Believe', 14, INK, 'middle') + '<rect x="15" y="106" width="70" height="36" rx="5" fill="' + RED + '"/>' + text(50, 129, 'Call 999', 14, '#ffffff', 'middle')) + beast('Owl', 122, 52, 104), '#f0d3cd'),
     go: () => frame(240, 170, '<path d="M-10 146L250 92" stroke="#ffffff" stroke-width="20"/><path d="M-10 146L250 92" stroke="' + INK + '" stroke-width="7" stroke-dasharray="18 13"/>' + [24, 72, 120, 168, 216].map((x, i) => '<circle cx="' + x + '" cy="' + (139 - i * 10) + '" r="13" fill="#ffffff" stroke="' + INK + '" stroke-width="4"/>').join('') + '<path d="M40 96Q112 14 176 40" fill="none" stroke="' + INK + '" stroke-width="5" stroke-dasharray="3 11" stroke-linecap="round"/>' + beast('Tiger', 162, 22, 74), '#a9d1ad'),
     start: () => frame(394, 330, '<path d="M0 250H394V330H0Z" fill="#c9b08a"/><rect x="34" y="58" width="258" height="172" rx="12" fill="' + INK + '"/><rect x="44" y="68" width="238" height="152" rx="4" fill="' + SEA + '"/>' +
-      '<svg x="44" y="82" width="238" height="124" viewBox="0 20 1848 850" preserveAspectRatio="xMidYMid slice">' + M.small.map((d, i) => '<path d="' + d + '" fill="' + M.colors[i] + '"/>').join('') + '<path d="M' + R.stops.slice(1).map(s => px(s.lon).toFixed(0) + ' ' + py(s.lat).toFixed(0)).join('L') + '" fill="none" stroke="' + INK + '" stroke-width="10"/></svg>' +
+      '<svg x="44" y="82" width="238" height="124" viewBox="0 20 1848 850" preserveAspectRatio="xMidYMid slice">' + small() + '<path d="' + line + '" fill="none" stroke="' + INK + '" stroke-width="10"/></svg>' +
       '<path d="M14 230H312L330 254H-4Z" fill="#3a4046"/><path d="M132 230H194L198 240H128Z" fill="#6b737a"/>' + phone(268, 128, 92, beast('Rabbit', 21, 36, 58) + '<rect x="15" y="112" width="70" height="34" rx="5" fill="' + RED + '"/>' + text(50, 134, 'Join', 17, '#ffffff', 'middle')), '#d9e8ef'),
     visa: () => frame(394, 330, '<path d="M0 238H394V330H0Z" fill="#b7c0c6"/><g transform="translate(214 58) scale(1.0)"><path d="M10 34H84V212H14Z" fill="#f4f6f7"/><path d="M84 34H158L154 212H84Z" fill="#dfe4e7"/><path d="M16 0H84V38H2Z" fill="#2b2f34"/><path d="M84 0H152L166 38H84Z" fill="' + INK + '"/>' + text(84, 27, 'Visa', 26, '#ffffff', 'middle', 700) + '<rect x="40" y="66" width="88" height="64" rx="4" fill="#a9c6d3"/><rect x="26" y="130" width="116" height="13" fill="#8d6a3c"/>' + at(61, 72, 0.44, A.pieces('Cow')) + '<rect x="62" y="152" width="44" height="60" fill="#c3ccd1"/></g>' +
       beast('Penguin', 122, 176, 98) + beast('Frog', 48, 188, 92) + beast('Giraffe', -36, 184, 98) +
@@ -89,23 +124,49 @@
       '<div class="goal"><p><span>Objective</span>' + goal + '</p><div class="out">' + (dice || '<span class="lock">' + A.icon('lock', 44) + '</span>') + '<p>' + out + '</p></div></div></article>';
   }
 
-  /* ---------- the road between two parts of the book ---------- */
-  const SIGN = { visa: '<span class="sign gold">Real visa</span>', arriving: '<span class="sign">Arriving in Makkah<br>No lying from here</span>' };
-  function leg(el) {
-    const n = +el.dataset.stop, name = n ? R.stops[n].name : 'Visa line', art = el.dataset.art;
-    el.innerHTML = '<div class="side">' + (art ? '<svg viewBox="0 0 ' + A.PICS[art][0] + ' ' + A.PICS[art][1] + '" aria-hidden="true">' + A.pic(art) + '</svg>' : '') + '</div>' +
-      '<i style="background:' + tone(n) + ';color:' + (dark(n) ? INK : '#ffffff') + ';border-color:' + (dark(n) ? INK : '#ffffff') + '">' + (n || '') + '</i><div class="name"><b>' + name + (n ? flag(name, 34) : '') + '</b>' + (SIGN[el.dataset.sign] || '') + '</div>';
+  /* ---------- the things on the pages ---------- */
+  const SC = "'Alegreya SC', Alegreya, serif";
+  // A postage stamp from a stop on the road. The value of the stamp is the number of the stop.
+  function stamp(el) {
+    const n = +el.dataset.stop, name = R.stops[n].name, [w, h] = A.PICS[el.dataset.art], k = Math.min(84 / w, 74 / h);
+    let d = 'M8 8'; const hole = (dx, dy, c) => { for (let i = 0; i < c; i++) d += 'l' + dx * 0.2 + ' ' + dy * 0.2 + 'a' + 3.2 + ' ' + 3.2 + ' 0 0 0 ' + dx * 0.6 + ' ' + dy * 0.6 + 'l' + dx * 0.2 + ' ' + dy * 0.2; };
+    hole(10.4, 0, 10); hole(0, 10.4, 12); hole(-10.4, 0, 10); hole(0, -10.4, 12);
+    el.innerHTML = '<svg viewBox="0 0 158 142" role="img" aria-label="Stop ' + n + ': ' + name + '"><path d="' + d + 'Z" fill="#fffaf0"/><rect x="17" y="17" width="86" height="107" fill="#f4dfae"/><circle cx="60" cy="66" r="33" fill="#f9efd2"/>' + at(60 - w * k / 2, 99 - h * k, k, A.pic(el.dataset.art)) +
+      '<rect x="17" y="102" width="86" height="22" fill="#7c1d10"/><text x="60" y="118" font-size="' + (name.length > 7 ? 15 : 17) + '" font-weight="800" fill="#fffaf0" text-anchor="middle" style="font-family:' + SC + '">' + name + '</text><text x="22" y="35" font-size="19" font-weight="800" fill="#7c1d10" style="font-family:' + SC + '">' + n + '</text><g transform="translate(77 21)">' + flag(name, 22) + '</g>' +
+      '<g fill="none" stroke="#3a1f14" stroke-opacity="0.55" stroke-width="2"><circle cx="112" cy="34" r="25"/><circle cx="112" cy="34" r="17"/><path d="M137 24q5-5 10 0t10 0M138 34q5-5 10 0t10 0M137 44q5-5 10 0t10 0"/></g></svg>';
   }
+  // A rubber stamp, like the one in a passport
+  function seal(el) { const n = +el.dataset.stop, name = R.stops[n].name; el.innerHTML = '<b>' + n + ' ' + name + flag(name, 26) + '</b><span>' + el.innerHTML + '</span>'; }
   function jumps(el) {
-    const keys = Object.keys(R.jumps).map(Number).sort((a, b) => a - b), dot = n => '<i style="background:' + tone(n) + '">' + n + '</i>';
-    const list = (up, title, text) => { const k = keys.filter(n => (R.jumps[n] > n) === up);
-      return '<div><h3 class="' + (up ? 'good' : 'bad') + '">' + A.icon(up ? 'ladder' : 'down', 26) + k.length + ' ' + title + '</h3><p>' + text + '</p><ul class="jumps">' + k.map(n => '<li>' + dot(n) + '<span><b>' + R.stops[n].name + '</b> to ' + R.stops[R.jumps[n]].name + '</span><em>' + (up ? '+' : '−') + Math.abs(R.jumps[n] - n) + '</em></li>').join('') + '</ul></div>'; };
-    el.innerHTML = list(true, 'ladders', 'Green. They take you forward.') + list(false, 'jumps back', 'Red. They take you back.');
+    const up = el.dataset.jumps === 'up', k = Object.keys(R.jumps).map(Number).sort((a, b) => a - b).filter(n => (R.jumps[n] > n) === up);
+    el.innerHTML = '<h3 class="' + (up ? 'good' : 'bad') + '">' + A.icon(up ? 'ladder' : 'down', 26) + k.length + ' ' + (up ? 'ladders' : 'jumps back') + '</h3><p>' + (up ? 'Green. They take you forward.' : 'Red. They take you back.') + '</p><table class="jumps"><tr><th>Stop</th><th>From</th><th>To</th><th>Moves</th></tr>' +
+      k.map(n => '<tr><td><i style="background:' + tone(n) + '">' + n + '</i></td><td><b>' + R.stops[n].name + '</b></td><td>' + R.stops[R.jumps[n]].name + '</td><td>' + (up ? '+' : '−') + Math.abs(R.jumps[n] - n) + '</td></tr>').join('') + '</table>';
   }
+  // One story from the road, with its picture
+  function scene(el) {
+    const n = R.at(el.dataset.scene), s = R.stops[n];
+    el.innerHTML = frame(394, 270, '<g transform="translate(0 -44)">' + Stories.draw(s.name, 'Tiger', A.names.filter(a => a !== 'Tiger')) + '</g>') + (!('tell' in el.dataset) ? '' : '<p><b>' + s.name + ', stop ' + n + '.</b> ' + R.special[n].story.replace('{name}', 'Rahim') + '</p>');
+  }
+  // The foot of every page is a piece of the road, with landmarks on it. The page number is a stop.
+  const SIGHTS = ['rickshaw pagoda taj charminar', 'peaks elephant domes palm', 'opera kangaroo lighthouse fruit', 'fuji wall panda towers', 'yurt pines clocktower balloon', 'colosseum windmill eiffel bigben', 'iceberg whale liberty bridge', 'maya cactus llama sugarloaf', 'baobab giraffe camel pyramids'];
+  function foot(page, i) {
+    if (!i) return;
+    const left = i % 2, sights = SIGHTS[(i - 1) % SIGHTS.length].split(' '), d = page.dataset;
+    let x = 0; const row = sights.map(k => { const [w, h] = A.PICS[k], q = 40 / h * (w > 1.6 * h ? 0.75 : 1), g = at(x, 40 - h * q, q, A.pic(k)); x += w * q + 26; return g; }).join('');
+    page.insertAdjacentHTML('beforeend', '<div class="foot"><svg viewBox="0 0 ' + (x - 26) + ' 40" aria-hidden="true">' + row + '</svg><p>' + (d.chapter ? '<b>Chapter ' + d.chapter + '</b> ' : '') + d.name + '</p><i>' + (i + 1) + '</i></div>');
+    page.classList.add(left ? 'left' : 'right');
+    const h2 = page.querySelector('h2'); if (d.chapter && h2 && !h2.classList.contains('less')) h2.insertAdjacentHTML('beforebegin', '<p class="chapter">Chapter ' + d.chapter + '</p>');
+  }
+  const pages = [...document.querySelectorAll('.page')];
+  const toc = el => { const seen = new Set(); el.innerHTML = pages.map((p, i) => { const d = p.dataset; if (!d.name || p.id === 'contents' || seen.has(d.name)) return ''; seen.add(d.name); return '<li><a href="#' + p.id + '"><i>' + (d.chapter || '') + '</i><span>' + d.name + '</span><b>' + (i + 1) + '</b></a></li>'; }).join(''); };
 
   all('[data-pic]', el => { el.innerHTML = PICTURE[el.dataset.pic](); });
   all('[data-die]', el => { el.innerHTML = A.die(+el.dataset.die, 30, 'red' in el.dataset ? RED : INK); });
-  all('.leg', leg);
+  all('.stamp', stamp);
+  all('.seal', seal);
+  all('[data-toc]', toc);
+  all('[data-scene]', scene);
+  pages.forEach(foot);
   all('[data-jumps]', jumps);
   all('[data-cards]', el => { el.innerHTML = (el.dataset.cards === 'all' ? holds : el.dataset.cards.split(',').map(R.at)).map(card).join(''); });
   all('[data-print]', el => el.addEventListener('click', () => print()));
